@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 286" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs>
+ <linearGradient id="stone" x2="0.08" y2="1"><stop stop-color="var(--ink)"/><stop offset="1" stop-color="var(--paper)" stop-opacity=".12"/></linearGradient>
+ <linearGradient id="light"><stop stop-color="var(--paper)"/><stop offset="0.44" stop-color="var(--paper)" stop-opacity="0"/></linearGradient>
+ <filter id="wash" x="-4%" y="-8%" width="108%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".07 .035" numOctaves="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="10"/></filter>
+ <filter id="fiber"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" stitchTiles="stitch"/></filter>
+ <g id="tree" fill="var(--ink)"><path d="M0 0 L-1 -48 L-3 -23 L-10 -30 L-3 -20 L-3 0Z"/><path d="M-1 -48l-8 12 6-1-10 10 7-1-10 10 11-2-13 12 16-4 17 3-10-10 9 2-10-11 7 2-9-11 5 1Z"/></g>
+ <g id="roof"><path d="M-31 0 Q-15 0 0 -12 Q16 0 31 0 L25 4 L-24 4Z M-19 4H19L15 7H-15Z"/><path d="M-32 -4Q-31 2 -23 2M32 -4Q31 2 23 2" fill="none" stroke="var(--ink)" stroke-width="1.4"/><path d="M-12 5H-8V17H-12ZM-5 5H5V17H-5ZM8 5H12V17H8Z"/></g>
+</defs>
+<path fill="var(--paper)" d="M0 0h540v286H0z"/>
+<circle cx="361" cy="93" r="52" fill="var(--sun)"/>
+<g fill="var(--paper)" opacity=".66"><path d="M356 75l131-6 28 5-44 1 36 4H377l37-3zM265 103l117-2-73 5 45 2-116 1z"/></g>
+<g filter="url(#wash)">
+ <path fill="url(#stone)" opacity=".4" d="M115 191L188 142 201 147 246 110 259 108 275 94 288 98 317 141 338 130 353 135 373 124 389 132 452 75 461 71 478 76 510 42 551 22V225H112Z"/>
+ <path fill="url(#stone)" opacity=".62" d="M140 230L189 193 204 194 233 168 261 161 290 131 315 126 316 120 330 113 340 117 344 138 350 140 365 172 384 167 412 187 444 162 481 144 516 110 550 122V249Z"/>
+ <path fill="var(--paper)" opacity=".55" d="M329 117L323 155 311 175 294 186 308 163 310 134Z M282 161l-55 38 27-27zM485 155l-61 47 29-34z"/>
+ <path fill="url(#stone)" opacity=".7" d="M553 78L512 99 495 132 487 138 461 184 410 203 379 209 301 239H550Z"/>
+ <path fill="url(#stone)" d="M537 295H98L157 261 209 240 235 242 265 234 293 249 350 249 370 234 390 229 411 205 438 208 461 222 512 209 555 183Z"/>
+</g>
+<g fill="var(--ink)" opacity=".87">
+ <path d="M433 142l2-42 2 42z"/><circle cx="435" cy="113" r="2"/><circle cx="435" cy="119" r="3"/>
+ <use href="#roof" transform="translate(435 138) scale(.66 1.24)"/><use href="#roof" transform="translate(435 155) scale(.79 1.05)"/><use href="#roof" transform="translate(435 171) scale(.92 1.1)"/><use href="#roof" transform="translate(435 189) scale(1.13 1.2)"/>
+ <path d="M411 215v-9h49v9M418 207v-10h34v10"/>
+ <use href="#tree" transform="translate(472 229) scale(.9 1.1)"/><use href="#tree" transform="translate(485 221) scale(.56 .7)"/><use href="#tree" transform="translate(402 222) scale(.54 .66)"/><use href="#tree" transform="translate(388 234) scale(.4 .5)"/>
+ <path d="M241 67q11-1 16 6 3-10 17-13-12 6-16 17-8-8-17-10M279 48q8 0 11 4 5-6 13-7-8 4-12 10-6-5-12-7M270 84q6-1 10 3 3-6 11-7-6 3-11 10-5-5-10-6"/>
+ <path d="M295 290L369 271 403 268 428 252 462 248 500 227 544 213V290Z" filter="url(#wash)"/>
+ <use href="#tree" transform="translate(527 240) scale(1.62 2.15)"/><use href="#tree" transform="translate(501 246) scale(1 1.2)"/><use href="#tree" transform="translate(488 253) scale(.8)"/>
+</g>
+<path d="M0 0h540v286H0z" fill="url(#light)"/><path d="M0 0h540v286H0z" filter="url(#fiber)" opacity=".12" style="mix-blend-mode:multiply"/>
+</svg>
