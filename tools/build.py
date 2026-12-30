@@ -44,7 +44,23 @@ def rows(name):
             yield line.split('|')
 
 
+def load_senses():
+    senses = {}
+    for head, meaning, *pairs in rows('examples.tsv'):
+        if not pairs or len(pairs) % 2:
+            raise ValueError(f'Incomplete example for {head}')
+        examples = []
+        for raw, translation in zip(pairs[::2], pairs[1::2]):
+            lang, text = raw[0], raw[1:]
+            if lang not in LANGS or not text or not translation:
+                raise ValueError(f'Invalid example for {head}')
+            examples.append(dict(lang=lang, forms=text.split('/'), translation=translation))
+        senses.setdefault(head, []).append(dict(meaning=meaning, examples=examples))
+    return senses
+
+
 def starter():
+    senses = load_senses()
     paths = json.loads((DATA / 'strokes.json').read_text(encoding='utf8'))
     for spec, ru, en, *read in rows('characters.tsv'):
         assert len(read) == 4, spec
@@ -64,8 +80,10 @@ def starter():
                     keys.append(['立', 117, 'Канси · 漢典'])
                 forms.append(dict(g=g, r=region, n=n, keys=keys, parts=''.join(parts)))
         yield dict(id='c:'+forms[0]['g'], kind='c', ru=ru, en=en, read=read,
-                   forms=forms, paths={f['g']: paths[f['g']] for f in forms if f['g'] in paths},
+                   forms=forms, senses=senses.pop(forms[0]['g']), paths={f['g']: paths[f['g']] for f in forms if f['g'] in paths},
                    source=SOURCE)
+    if senses:
+        raise ValueError(f"Unknown examples: {list(senses)}")
     for base, ru, en, zh, ja, ko, vi, status, note in rows('words.tsv'):
         items = []
         for lang, entry in zip(LANGS, [zh,ja,ko,vi]):
@@ -84,7 +102,7 @@ def starter():
         for i in items:
             i['gloss'] = gloss[LANGS.index(i['lang'])] if gloss else ru
         yield dict(id='w:'+base, kind='w', base=base, ru=ru, en=en, items=items,
-                   status=status, note=note, pos='существительное' if base not in ['小心'] else '',source=SOURCE)
+                   status=status, note=note, pos='существительное' if base not in ['小心','上學'] else '',source=SOURCE)
 
 
 def prepare(d):
@@ -196,7 +214,7 @@ def build_db(path, records, preview=None):
 
 def render(records):
     page = (WEB/'index.html').read_text(encoding='utf8')
-    for key, name in [('STYLE','style.css'),('SCRIPT','app.js'),('ART','landscape.svg')]:
+    for key, name in [('STYLE','style.css'),('SCRIPT','app.js'),('FOLIO_SCRIPT','folio.js'),('FOLIO_STYLE','folio.css'),('ART','landscape.svg'),('MOTIFS','motifs.svg')]:
         page = page.replace('@@'+key+'@@',(WEB/name).read_text(encoding='utf8'))
     page = page.replace('@@RADICALS@@', RADICALS)
     (ASSETS/'view.html').write_text(page.replace('@@DB@@','null'),encoding='utf8')

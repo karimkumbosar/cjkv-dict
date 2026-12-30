@@ -6,8 +6,10 @@ const langs={z:'Китайский',j:'Японский',k:'Корейский',
 const tags={z:'zh-CN',j:'ja',k:'ko',v:'vi'};
 const regions={c:['Китай','Упрощённое','zh-CN'],t:['Тайвань','Традиционное','zh-TW'],h:['Гонконг','Традиционное','zh-HK'],j:['Япония','Современное','ja'],o:['Япония','Кюдзитай','ja'],k:['Корея','Ханча','ko'],v:['Вьетнам','Chữ Hán','vi'],n:['Вьетнам','Chữ Nôm','vi'],u:['Unicode','Без региона','und']};
 const names={same:'Совпадение',partial:'Частичное совпадение',false:'Возможные ложные друзья',unknown:'Не проверено'};
-const themes={china:'Китай',japan:'Япония',korea:'Корея',viet:'Вьетнам'};
+const themes={light:'Светлая',dark:'Тёмная',china:'Китайская',japan:'Японская',korea:'Корейская',viet:'Вьетнамская'};
 const icons={
+ palette:'M12 3a9 9 0 1 0 0 18c1.7 0 2.4-1.6 1.4-3-1.4-2 .2-3.8 2.3-3.8H18C24 14.2 21.3 3 12 3Z M7 11h.5M10 7.7h.5M15 8h.5M17.5 11h.5',
+ sound:'M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4',
  search:'M21 21l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
  grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  compare:'M3 7h17l-5-5 M21 17H4l5 5',
@@ -70,7 +72,7 @@ async function find(o={}){
   }
   return result.sort((a,b)=>a.rank-b.rank).slice(0,limit).map(x=>x.d);
 }
-let user={theme:'china',dark:false,size:100,scale:100,decor:true,history:[],stars:[],notes:{},groups:{},votes:{},order:'zjkv',readings:true};
+let user={theme:'light',dark:false,size:100,scale:100,decor:true,history:[],stars:[],notes:{},groups:{},votes:{},order:'zjkv',readings:true};
 let st={page:'home',q:'',lang:'',filters:{}},stack=[], current, day, playTimer, tick=0, toastTimer;
 const ref=(d,f)=>[d.id,f?.g||'',f?.r||''];
 const pack=x=>JSON.stringify(x);
@@ -96,7 +98,7 @@ function chrome(){
   const p=st.page, active=p==='detail'?stack[0]?.page||'home':p;
   const nav=Object.entries(pages).map(([v,[k,t]])=>btn('page',icon(k)+'<span>'+t+'</span>',v,active===v?'on':'')).join('');
   const brand='<div class="brand"><svg viewBox="0 0 40 40" width="38" height="38"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--a)"/><g stroke="white" fill="none" stroke-width="2.1" stroke-linejoin="round"><path d="M7 11Q16 10 20 15Q24 10 33 11V28Q25 27 20 31Q15 27 7 28Z M20 15V31 M11 16Q14 16 16 18 M24 18Q26 16 29 16 M11 21Q14 21 16 23M24 23Q26 21 29 21"/></g></svg><strong lang="zh">四语</strong><span>Словарь</span></div>';
-  $('#head').innerHTML='<div class="bar">'+(p==='detail'?'<div class="row">'+ib('back','back','Назад')+'<b>'+(st.x[0].startsWith('w:')?'Слово':'Иероглиф')+'</b></div>':brand)+'<div class="desktop">'+nav+'</div><div class="row">'+(p==='detail'?ib('note','pen','Заметка и коллекции')+star(st.x):ib('history','history','История')+ib('favorites','heart','Избранное'))+'</div></div>';
+  $('#head').innerHTML='<div class="bar">'+(p==='detail'?'<div class="row">'+ib('back','back','Назад')+'<b>'+(st.x[0].startsWith('w:')?'Слово':'Иероглиф')+'</b></div>':brand)+'<div class="desktop">'+nav+'</div><div class="row">'+ib('palette','palette','Оформление')+(p==='detail'?ib('note','pen','Заметка и коллекции')+star(st.x):ib('history','history','История')+ib('favorites','heart','Избранное'))+'</div></div>';
   $('#nav').innerHTML=nav;
 }
 function go(state,push=true){
@@ -182,27 +184,6 @@ async function catalog(){
   facets=facets.filter(Boolean).sort((a,b)=>tab==='n'?a-b:rank(a)-rank(b));
   $('#catalog').innerHTML=section(tab==='rad'?'Ключи в словаре':tab==='part'?'Выберите компонент':'Количество черт','<div class="radgrid">'+facets.map(g=>btn('facet',han(g)+(rank(g)<214&&tab==='rad'?'<small>№ '+(rank(g)+1)+'</small>':''),g,'tile')).join('')+'</div>');
 }
-function readingRows(d){
-  return [...user.order].map(l=>{
-    const v=d.read['zjkv'.indexOf(l)];
-    return '<div class="info"><span>'+langs[l]+'</span><b lang="'+tags[l]+'">'+esc(v||'Нет данных')+'</b></div>';
-  }).join('');
-}
-function details(d,f){
-  const paths=d.paths?.[f.g];
-  const alternatives=d.forms.map((a,i)=>{
-    const label=regions[a.r];
-    return btn('form',han(a.g,a.r)+'<span><b>'+label[0]+'</b><small>'+(a.r==='j'&&d.forms.some(b=>b.r==='o')?'Синдзитай':label[1])+'</small><span class="stats">'+esc(a.keys.map(k=>k[0]).join(' / ')||'—')+' · '+(a.n||'—')+' '+(a.n%10===1&&a.n!==11?'черта':a.n%10>=2&&a.n%10<=4&&!(a.n>=12&&a.n<=14)?'черты':'черт')+'</span>',i,'variant '+(a===f?'chosen':''));
-  }).join('');
-  const head='<div class="cardTop"><div class="squared">'+han(f.g,f.r,'big')+'</div><div><div class="muted">'+code(f.g)+'</div><h1>'+esc(d.ru||d.en||'Нет данных')+'</h1><small>'+regions[f.r][0]+' · '+(f.r==='j'&&d.forms.some(a=>a.r==='o')?'Синдзитай':regions[f.r][1])+'</small>'+(paths?btn('strokes',icon('play')+'Порядок черт','','secondary'):'')+'</div></div>';
-  const tabs='<div class="chips">'+[['info','Сведения'],['variants','Варианты'],['words','Слова'],['sources','Источники']].map(([k,t])=>chip('tab',k,t,st.tab===k)).join('')+'</div>';
-  const keys=f.keys.map(([g,num,sys])=>'<div class="info"><span>'+esc(sys)+'</span>'+btn('rad',han(g)+' № '+num,g,'action')+'</div>').join('');
-  const parts=[...new Set([...f.parts])].map(g=>btn('part',han(g),g,'chip')).join('');
-  const data=section('Ключи',keys||'<p>Нет данных</p>')+'<div class="info"><span>Количество черт</span><b>'+(f.n||'Нет данных')+'</b></div><div class="info"><span>Компоненты</span><div class="wrap">'+(parts||'Нет данных')+'</div></div>'+(paths?'':'<div class="info"><span>Порядок черт</span>Нет данных</div>');
-  const variants=section('Написание по регионам','<div class="variants">'+alternatives+'</div><p>Под каждой формой указаны ключ и число черт. Нажмите на форму, чтобы открыть её.</p>');
-  const info=(user.readings?section('Чтения',readingRows(d)):'')+data+variants+section('Этимология','<p>'+esc(d.etymology||'Нет данных')+'</p>');
-  return '<div>'+head+tabs+'</div><div>'+(st.tab==='info'?info:st.tab==='variants'?variants+data:st.tab==='sources'?sources(d):'<div id="words"></div>')+'</div>';
-}
 function sources(d){
   return section('Источник статьи','<p>'+esc(d.source)+'</p><p>'+esc(d.license||'Авторская учебная подборка. Данные неполные и требуют словарной сверки.')+'</p>'+(d.forms?.some(f=>f.g==='竜')?'<p>Дополнительная классификация 竜 по ключу 立 — 漢典, раздел 康熙字典.</p>':'')+(d.forms?.some(f=>f.g==='𡨸')?'<p>Chunom.org · U+21A38, ⿰宁字.</p>':''));
 }
@@ -223,12 +204,13 @@ async function detail(){
   if(!d){main.innerHTML=empty('Статья недоступна');return}
   current=d;
   const f=d.forms&&chooseForm(d,x[1],{},x[2]);
-  main.innerHTML='<div class="detailgrid">'+(f?details(d,f):word(d))+'</div>'+section('Моя заметка','<p class="note">'+esc(user.notes[key(x)]||'')+'</p>'+btn('note',icon('pen')+'Заметка и коллекции','','secondary'));
-  if(f&&st.tab==='words'){
-    const member=st.related?d.forms.map(a=>a.g).join(''):f.g;
-    const words=await find({member,limit:st.limit||30});
-    if(id!==tick)return;
-    $('#words').innerHTML=section('Слова с '+f.g,chip('related','', 'Включая варианты',st.related)+(words.length?words.map(w=>result(w)).join(''):empty('Нет слов в подборке'))+(words.length===(st.limit||30)?btn('more','Показать ещё','','secondary'):''));
+  main.classList.toggle('hasFolio',Boolean(f));
+  if(f){
+    main.innerHTML=details(d,f);
+    centerGlyph();
+    await relatedWords(d,f,id);
+  }else{
+    main.innerHTML='<div class="detailgrid">'+word(d)+'</div>'+section('Моя заметка','<p class="note">'+esc(user.notes[key(x)]||'')+'</p>'+btn('note',icon('pen')+'Заметка и коллекции','','secondary'));
   }
 }
 function strokes(){
@@ -270,10 +252,11 @@ function settings(){
   const toggle=(k,t)=>'<label class="info">'+t+'<input data-pref="'+k+'" type="checkbox" '+(user[k]?'checked':'')+'></label>';
   const size=(k,t)=>'<label class="info">'+t+'<select data-pref="'+k+'">'+options(Object.fromEntries([85,100,110,120,130].map(n=>[n,n+'%'])),String(user[k]))+'</select></label>';
   const count=local?initialData.length:window.recordCount;
-  main.innerHTML='<h1>Настройки</h1><div class="detailgrid"><div>'+section('Оформление','<div class="themes">'+Object.entries(themes).map(([k,t])=>btn('theme','<i data-theme="'+k+'"></i>'+t+(user.theme===k?icon('check'):''),k,'secondary')).join('')+'</div>'+toggle('dark','Тёмный режим')+toggle('decor','Пейзаж на главной')+size('size','Размер текста')+size('scale','Размер иероглифов'))+'</div><div>'+section('Языки',toggle('readings','Показывать чтения')+'<p>Нажмите на язык, чтобы переместить его вверх.</p>'+[...user.order].map((l,i)=>btn('order',(i+1)+'　'+langs[l]+' ↑',l,'order')).join(''))+section('Словари','<b>'+count+' статей · офлайн</b><p>Базовая подборка 四语. Неполные сведения о чтениях, переводах и региональных формах. Глифы зависят от шрифтов устройства.</p>'+btn('sources','Источники и лицензии','','secondary'))+'</div></div>';
+  main.innerHTML='<h1>Настройки</h1><div class="detailgrid"><div>'+section('Оформление',themeChoices()+toggle('decor','Декоративные элементы')+size('size','Размер текста')+size('scale','Размер иероглифов'))+'</div><div>'+section('Языки',toggle('readings','Показывать чтения')+'<p>Нажмите на язык, чтобы переместить его вверх.</p>'+[...user.order].map((l,i)=>btn('order',(i+1)+'　'+langs[l]+' ↑',l,'order')).join(''))+section('Словари','<b>'+count+' статей · офлайн</b><p>Базовая подборка 四语. Неполные сведения о чтениях, переводах и региональных формах. Глифы зависят от шрифтов устройства.</p>'+btn('sources','Источники и лицензии','','secondary'))+'</div></div>';
 }
 async function render(){
   tick++;style();chrome();
+  if(st.page!=='detail')main.classList.remove('hasFolio');
   if(st.page==='detail')await detail();
   else if(st.page==='catalog')await catalog();
   else if(st.page==='library')await library();
@@ -295,9 +278,18 @@ async function action(a,v){
     case 'group':st.group=v;render();break;
     case 'purge':popup('Очистить историю?',btn('remove','Очистить','','primary')+btn('dismiss','Отмена','','secondary'));break;
     case 'remove':user.history=[];save();modal.close();render();break;
-    case 'form':st.x=ref(current,current.forms[Number(v)]);user.history=[st.x,...user.history.filter(x=>key(st.x)!==key(x))].slice(0,50);save();st.tab='info';render();window.scrollTo(0,0);break;
+    case 'form':st.wordLang='';st.limit=12;st.x=ref(current,current.forms[Number(v)]);user.history=[st.x,...user.history.filter(x=>key(st.x)!==key(x))].slice(0,50);save();st.tab='info';render();window.scrollTo(0,0);break;
     case 'tab':st.tab=v;st.limit=30;render();break;
-    case 'related':st.related=!st.related;render();break;
+    case 'jump':{
+      const selector={readings:'#readings',variants:'.variants',words:'#words'}[v];
+      $(selector).scrollIntoView({block:'start'}); break;
+    }
+    case 'wordMode':case 'wordLang':{
+      st[a]=v;st.limit=12;
+      await relatedWords(current,chooseForm(current,st.x[1],{},st.x[2]),++tick);
+      break;
+    }
+    case 'showReadings':user.readings=true;save();render();break;
     case 'glyph':{
       const d=(await find({q:v,kind:'c'})).filter(d=>d.forms.some(f=>f.g===v));
       if(d.length>1)go({page:'home',q:v,filters:{kind:'c'}});
@@ -309,13 +301,22 @@ async function action(a,v){
     }
     case 'min':st.min=Number(v);render();break;
     case 'lang':st.lang=v;st.limit=30;render();break;
-    case 'more':st.limit=(st.limit||30)+30;render();break;
+    case 'more':
+      if(st.page==='detail'){
+        st.limit=(st.limit||12)+12;
+        await relatedWords(current,chooseForm(current,st.x[1],{},st.x[2]),++tick);
+      }else{st.limit=(st.limit||30)+30;render()}
+      break;
     case 'try':go({page:'home',q:v,filters:{}});break;
     case 'filter':filters();break;
     case 'dismiss':modal.close();break;
     case 'clear':st.q='';st.limit=30;await render();$('#q').focus();break;
     case 'reset':modal.close();st.filters={};st.lang='';st.limit=30;render();break;
-    case 'theme':user.theme=v;save();render();break;
+    case 'palette':popup('Оформление',themeChoices());break;
+    case 'theme':
+      user.theme=v;user.dark=v==='dark';save();modal.close();
+      if(st.page==='settings')render();else style();
+      break;
     case 'order':user.order=v+user.order.replace(v,'');save();render();break;
     case 'confirm':user.votes[current.id]=user.votes[current.id]?'':'confirmed';save();render();break;
     case 'strokes':strokes();break;
@@ -341,7 +342,12 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.isComposing||modal.open)return;
-  if(e.key==='Escape')back();
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){
+    e.preventDefault();
+    if(st.page!=='home')go({page:'home',q:'',filters:{}});
+    $('#q').focus();$('#q').select();
+  }
+  if(e.key==='Escape'||(e.altKey&&e.key==='ArrowLeft')){e.preventDefault();back()}
   if(e.key==='Enter'&&e.target.id==='q'){$('#results .result')?.click()}
 });
 document.addEventListener('submit',e=>{
@@ -373,6 +379,8 @@ async function start(){
   if(local){try{stored=localStorage.getItem('siyu1')}catch{}}
   else {const info=await native('init');stored=info.body;window.recordCount=info.count}
   if(stored)Object.assign(user,JSON.parse(stored));
+  if(user.dark)user.theme='dark';
+  if(!Object.hasOwn(themes,user.theme))user.theme='light';
   const today=new Date();
   const dayIndex=Math.floor(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/86400000);
   day=await get('c:'+['山','月','學','龍','日','風','水','火','森','花','心','雪','木','海'][dayIndex%14]);

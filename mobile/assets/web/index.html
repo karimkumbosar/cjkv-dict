@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#faf9f5">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; font-src data:">
 <title>四语 · Словарь</title>
-<style>@@STYLE@@</style>
+<style>@@STYLE@@
+@@FOLIO_STYLE@@</style>
 </head>
 <body>
 <header id="head"></header>
@@ -14,7 +15,9 @@
 <nav id="nav" aria-label="Основная навигация"></nav>
 <dialog id="modal"></dialog>
 <div id="toast" role="status"></div>
+<template id="motifs">@@MOTIFS@@</template>
 <template id="art">@@ART@@</template>
 <script>const initialData=@@DB@@, radicals='@@RADICALS@@';</script>
-<script>@@SCRIPT@@</script>
+<script>@@FOLIO_SCRIPT@@
+@@SCRIPT@@</script>
 </body></html>

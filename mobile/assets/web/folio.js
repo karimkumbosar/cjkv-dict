@@ -1,0 +1,136 @@
+// Character page. Keep exact glyphs separate from the language used to search for words.
+const regionLanguage={c:'z',t:'z',h:'z',j:'j',o:'j',k:'k',v:'v',n:'v'};
+const shortLang={z:'ZH',j:'JA',k:'KO',v:'VI'};
+const formTitle=(d,f)=>f.r==='j'&&d.forms.some(a=>a.r==='o')?'Синдзитай':regions[f.r][1];
+function strokeCount(n){
+  if(!n)return '—';
+  const unit=n%10,teens=n%100>=11&&n%100<=14;
+  return n+' '+(!teens&&unit===1?'черта':!teens&&unit>=2&&unit<=4?'черты':'черт');
+}
+function choices(items,action,selected,cl=''){
+  return Object.entries(items).map(([v,label])=>btn(action,esc(label),v,cl+(selected===v?' selected':'')))
+    .join('');
+}
+function themeChoices(){
+  return '<div class="themes">'+Object.entries(themes).map(([k,name])=>{
+    const checked=user.theme===k;
+    return btn('theme','<span class="swatch" data-theme="'+k+'"><i></i><i></i><i></i></span><span>'+name+'</span>'+(checked?icon('check'):''),
+      k,'secondary'+(checked?' selected':''));
+  }).join('')+'</div>';
+}
+function readingRows(d){
+  return [...user.order].map(l=>{
+    const reading=d.read['zjkv'.indexOf(l)],pieces=reading.split(/\s+/);
+    const pairs=[];
+    if(reading&&d.source?.startsWith('Стартовая')){
+      if(l==='z'){
+        const zhuyin=s=>/[ㄅ-ㄩ]/u.test(s);
+        pairs.push(['Пиньинь',pieces.filter(s=>!zhuyin(s)).join(' · ')],['Чжуинь',pieces.filter(zhuyin).join(' · ')]);
+      }else if(l==='j'){
+        const on=s=>/^[ァ-ヿ]/.test(s);
+        pairs.push(['Онъёми',pieces.filter(on).join(' · ')],['Кунъёми',pieces.filter(s=>!on(s)).join(' · ')]);
+      }else if(l==='k'){
+        pairs.push(['Ым',pieces.pop()],['Хун',pieces.join(' ')]);
+      }else pairs.push([d.forms.some(x=>x.r==='n')?'Chữ Nôm':'Ханвьет',reading]);
+    }else if(reading)pairs.push(['Чтение',reading]);
+    return '<div class="readingBlock"><h3><span class="langTag">'+shortLang[l]+'</span>'+langs[l]+'</h3>'+
+      (pairs.length?pairs.filter(([,v])=>v).map(([label,v])=>'<div class="readLine"><span>'+label+'</span><strong lang="'+tags[l]+'">'+esc(v)+'</strong></div>').join(''):'<small>Нет данных</small>')+'</div>';
+  }).join('');
+}
+function information(d,f){
+  const variants=d.forms.map((a,i)=>{
+    const label=regions[a.r];
+    return btn('form',han(a.g,a.r)+'<span><b>'+label[0]+'</b><small>'+formTitle(d,a)+'</small></span>'+
+      '<span class="stats">'+esc(a.keys.map(k=>k[0]).join(' / ')||'—')+'<small>'+strokeCount(a.n)+'</small></span>',
+      i,'variant'+(a===f?' chosen':''));
+  }).join('');
+  const keys=f.keys.map(([g,num,sys])=>'<div class="keyItem">'+btn('rad',han(g)+' № '+num,g,'action',sys)+
+    (f.keys.length>1?'<small>'+esc(sys)+'</small>':'')+'</div>').join('');
+  const parts=[...new Set([...f.parts])].map(g=>btn('part',han(g,f.r),g,'piece','Найти по компоненту '+g)).join('');
+  const fact=(l,v)=>'<div class="fact"><dt>'+l+'</dt><dd>'+(v||'Нет данных')+'</dd></div>';
+  return '<aside class="facts rail" id="facts"><div class="paperPanel"><h2>'+icon('grid')+'Сведения</h2><dl>'+
+    fact('Unicode','<code>'+code(f.g)+'</code>')+fact(f.keys.length>1?'Ключи':'Ключ',keys)+fact('Число черт',f.n)+
+    fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>Варианты написания</h2>'+
+    variants+'</div><details class="references"><summary>Источники и этимология</summary>'+sources(d)+
+    '<p>Этимология — '+esc(d.etymology||'нет данных')+'</p></details></aside>';
+}
+function senses(d,f){
+  const lines=d.senses||[{meaning:d.ru||d.en||'Нет данных',examples:[]}];
+  const lang=regionLanguage[f.r];
+  return '<section class="senses"><h2>Значения и примеры</h2>'+lines.map(({meaning,examples},i)=>{
+    const example=examples.find(e=>e.lang===lang&&e.forms.some(x=>x.includes(f.g)))||
+      examples.find(e=>e.lang===lang)||examples.find(e=>e.forms.some(x=>x.includes(f.g)))||examples[0];
+    let phrase='';
+    if(example){
+      const text=example.forms.find(x=>x.includes(f.g))||example.forms[0];
+      const marked=[...text].map(g=>g===f.g?'<mark>'+esc(g)+'</mark>':esc(g)).join('');
+      phrase='<div class="usage"><span lang="'+(text.includes(f.g)&&example.lang===lang?regions[f.r][2]:tags[example.lang])+'">'+marked+
+        '</span><span class="exampleTranslation"> — '+esc(example.translation)+'</span>'+
+        (lang!==example.lang?'<small>'+langs[example.lang]+'</small>':'')+'</div>';
+    }
+    return '<div class="sense"><span class="number">'+(i+1)+'</span><div><h3>'+esc(meaning)+'</h3>'+phrase+'</div></div>';
+  }).join('')+'</section>';
+}
+function details(d,f){
+  const paths=d.paths?.[f.g];
+  const strokesButton=paths?btn('strokes',icon('play')+'Порядок черт','','strokeLink'):'';
+  const jumps='<div class="jumps">'+[['readings','Чтения'],['variants','Варианты'],['words','Слова']].map(([v,t])=>btn('jump',t,v,'chip')).join('')+'</div>';
+  const plate='<div class="plate">'+(user.decor?'<div class="motif" aria-hidden="true">'+$('#motifs').innerHTML+'</div>':'')+
+    '<div class="practice"><h1>'+han(f.g,f.r,'big')+'<i aria-hidden="true"></i></h1></div><div class="plateLabel">'+regions[f.r][0]+' · '+formTitle(d,f)+'</div>'+strokesButton+'</div>';
+  const readings='<aside class="readings rail" id="readings"><div class="paperPanel"><h2>'+icon('sound')+'Чтения</h2>'+
+    (user.readings?readingRows(d):btn('showReadings','Показать чтения','','action'))+'</div></aside>';
+  const noteText=user.notes[key(st.x)]||'';
+  return '<article class="folio">'+information(d,f)+'<div class="centerpiece">'+plate+jumps+senses(d,f)+'</div>'+
+    readings+'<div class="continuation"><section id="words" aria-live="polite"></section>'+
+    '<div class="myNote">'+btn('note',icon('pen')+(noteText?'Изменить заметку':'Добавить заметку'),'','action')+
+    '<p class="note">'+esc(noteText)+'</p></div></div></article>';
+}
+function regionWord(w,l,f){
+  const item=w.items.find(i=>i.lang===l)||w.items[0];
+  const forms=item.text.split('/');
+  const title=forms.find(x=>x.includes(f.g))||forms[0];
+  const wordLang=item.lang===regionLanguage[f.r]?regions[f.r][2]:tags[item.lang];
+  return btn('open','<span class="lexeme" lang="'+wordLang+'">'+esc(title)+'</span><span class="definition">'+
+    esc(item.gloss||w.ru||w.en||'Нет данных')+(user.readings&&item.reading?'<small>'+esc(item.reading)+'</small>':'')+
+    '</span>'+icon('right'),pack(ref(w)),'wordRow');
+}
+function sharedWord(w,f){
+  const items=[...user.order].map(l=>w.items.find(i=>i.lang===l)).filter(Boolean);
+  return btn('open','<span><b>'+esc(w.ru||w.en||w.base)+'</b><span class="equivalents">'+items.map(i=>{
+    const forms=i.text.split('/'),label=forms.find(s=>s.includes(f.g))||forms[0];
+    return '<span lang="'+tags[i.lang]+'"><small>'+shortLang[i.lang]+'</small>'+esc(label)+'</span>';
+  }).join('')+'</span>'+icon('right'),pack(ref(w)),'wordRow commonWord');
+}
+async function relatedWords(d,f,id){
+  const shared=st.wordMode==='common',lang=st.wordLang||regionLanguage[f.r]||user.order[0];
+  const limit=st.limit||12;
+  const allForms=[...new Set(d.forms.map(a=>a.g))];
+  const member=allForms.join('');
+  const words=await find({member,kind:'w',lang:shared?'':lang,min:shared?2:0,limit:limit+1});
+  if(id!==tick)return;
+  const mode=choices({local:'Региональные',common:'Общие'},'wordMode',shared?'common':'local');
+  const selector=shared?'<small class="wordHint">Соответствия в двух и более языках. Значения могут различаться.</small>':
+    '<div class="wordLanguages">'+choices(langs,'wordLang',lang)+'</div>';
+  $('#words').innerHTML='<div class="wordHeading"><h2>Слова с '+han(f.g,f.r)+'</h2><div class="segmented">'+mode+'</div></div>'+selector+
+    (words.length?words.slice(0,limit).map(w=>shared?sharedWord(w,f):regionWord(w,lang,f)).join(''):
+      '<p class="wordHint">В подборке пока нет '+(shared?'общих слов.':'слов для этого языка.')+'</p>')+
+    (words.length>limit?btn('more','Показать ещё','','secondary'):'');
+}
+
+// Different regional fonts have different baselines, even at the same em size.
+function centerGlyph(){
+  const target=$('.practice .big');
+  if(!target)return;
+  const h=target.parentNode, marker=h.querySelector('i');
+  const metrics=document.createElement('canvas').getContext('2d');
+  const css=getComputedStyle(target);
+  metrics.canvas.lang=target.lang;
+  metrics.font=css.fontSize+' '+css.fontFamily;
+  const box=metrics.measureText(target.textContent);
+  if(!Number.isFinite(box.actualBoundingBoxAscent))return;
+  const baseline=marker.getBoundingClientRect().top-h.getBoundingClientRect().top;
+  const adjustment=h.offsetHeight/2-baseline+(box.actualBoundingBoxAscent-box.actualBoundingBoxDescent)/2;
+  h.style.transform='translateY('+Math.round(adjustment)+'px)';
+}
+window.addEventListener('resize',centerGlyph);
+

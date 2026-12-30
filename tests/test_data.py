@@ -94,3 +94,17 @@ class Dictionary(unittest.TestCase):
             self.assertEqual(d['langs'],'jk')
             self.assertEqual(d['status'],'unknown')
         db.close()
+
+    def test_examples_are_bound_to_a_meaning(self):
+        for d in build.starter():
+            if d['kind'] != 'c':
+                continue
+            self.assertTrue(d['senses'])
+            for sense in d['senses']:
+                self.assertTrue(sense['meaning'] and sense['examples'])
+                for example in sense['examples']:
+                    self.assertTrue(example['translation'])
+                    self.assertIn(example['lang'], build.LANGS)
+                    if example['lang'] in 'zj':
+                        for phrase in example['forms']:
+                            self.assertTrue(any(f['g'] in phrase for f in d['forms']),phrase)
