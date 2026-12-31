@@ -135,7 +135,7 @@ dialog:has(.themes){width:min(94vw,536px);padding:20px 24px}
 [data-culture] .paperPanel h2{font-size:1.1rem}
 [data-culture] .mark{width:25px;height:25px}
 [data-culture] .references .mark{width:19px;height:19px}
-[data-culture] :is(.search,.hero,.sample,.tile,.plate,.paperPanel,.references,.wordTitle){border-radius:var(--radius)}
+[data-culture] :is(.search,.hero,.tile,.plate,.paperPanel,.references,.wordTitle){border-radius:var(--radius)}
 [data-culture] :is(.search,.hero,.plate,.paperPanel,.wordTitle){
   box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 5%,transparent)
 }
@@ -165,7 +165,7 @@ dialog:has(.themes){width:min(94vw,536px);padding:20px 24px}
 [data-culture]:not([data-plain]) .wordTitle>.han{padding-right:48px}
 [data-culture] .paperPanel :is(.action,.piece),[data-culture] .wordTitle>.han{color:var(--a)}
 [data-culture] .paperPanel .piece{background:var(--tint)}
-[data-culture] .result:hover .sample{border-color:var(--trim)}
+
 [data-culture] .wordRow:hover .sharedTitle{color:var(--a)}
 [data-culture] .translation .selected,[data-culture] .chip.active{color:var(--bg)}
 [data-culture] .plateLabel{letter-spacing:.018em}
@@ -178,7 +178,7 @@ dialog:has(.themes){width:min(94vw,536px);padding:20px 24px}
 [data-culture=china] .paperPanel,[data-culture=china] .plate,[data-culture=viet] .plate,[data-culture=viet] .wordTitle{
   box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 5px var(--line)
 }
-[data-culture=japan] .sample:not(.word),[data-culture=japan] .number{border-radius:50%}
+[data-culture=japan] .number{border-radius:50%}
 [data-culture=japan]:not([data-plain]) .practice:after{
   content:"";position:absolute;inset:3%;z-index:-1;border-radius:50%;
   background:color-mix(in srgb,var(--sun) 9%,transparent)

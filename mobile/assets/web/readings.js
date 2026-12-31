@@ -50,7 +50,7 @@ function pronunciation(i){
 }
 function gloss(i,d=i){
   if(user.meaningLang==='en'&&i.en)return i.en;
-  return i.ru||i.gloss||i.en||i.zh||d.ru||d.en||d.zh||'Нет данных';
+  return i.ru||i.gloss||i.en||i.zh||d.ru||d.en||d.zh||(i.han||i.reading?'В источнике нет перевода':'Нет данных');
 }
 function canTranslate(d){
   return [d,...d.items||[]].some(i=>i.en&&(i.ru||desktop));

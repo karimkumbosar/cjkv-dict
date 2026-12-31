@@ -49,7 +49,7 @@ def jmdict(stream):
             for gloss in elem.findall('sense/gloss'):
                 if gloss.text:
                     meanings[gloss.get('{http://www.w3.org/XML/1998/namespace}lang','eng')].append(gloss.text)
-            yield word('jmdict:'+elem.findtext('ent_seq'),texts[0],'j','/'.join(texts),' '.join(readings),
+            yield word('jmdict:'+elem.findtext('ent_seq'),texts[0],'j','/'.join(texts),' / '.join(readings),
                        '; '.join(meanings['eng']),'; '.join(meanings['rus']),
                        ', '.join(dict.fromkeys(t.text for t in elem.findall('sense/pos') if t.text)))
         root.clear()
@@ -69,7 +69,10 @@ def kanjidic(stream, radicals):
         reads.extend(r.text for r in elem.findall('.//nanori'))
         meanings=[m.text for m in elem.findall('.//meaning') if m.get('m_lang','en')=='en']
         form=dict(g=g,r='j',keys=keys,n=int(elem.findtext('misc/stroke_count','0')),parts='')
-        yield dict(id='c:kanjidic:'+g,kind='c',forms=[form],paths={},read=['',' '.join(reads),'',''],
+        def reading(kind):
+            return ' '.join(dict.fromkeys(r.text for r in elem.findall('.//reading') if r.get('r_type')==kind))
+        yield dict(id='c:kanjidic:'+g,kind='c',head=g,forms=[form],paths={},
+                   read=[reading('pinyin'),' '.join(reads),reading('korean_h') or reading('korean_r'),reading('vietnam')],
                    ru='',en='; '.join(meanings))
         elem.clear()
 
@@ -118,8 +121,10 @@ def additional(stream):
     for row in csv.DictReader(stream):
         if row['lang'] not in 'zjkv' or len(row['lang'])!=1:
             raise ValueError('Expected z/j/k/v')
-        yield word('local:'+row['id'],row['han'] or row['text'],row['lang'],row['text'],row['reading'],
+        doc = word('local:'+row['id'],row['han'] or row['text'],row['lang'],row['text'],row['reading'],
                    row.get('en',''),row.get('ru',''),row.get('pos',''),row.get('note',''),row.get('example',''))
+        doc['items'][0]['han'] = row['han']
+        yield doc
 
 
 def read_imports(directory: Path, radicals):

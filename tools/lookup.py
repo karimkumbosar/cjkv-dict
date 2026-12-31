@@ -2,6 +2,7 @@
 import json
 import re
 import sqlite3
+from contextlib import ExitStack, closing, contextmanager
 
 from tools.build import fold
 from tools.lexicons import HAN
@@ -9,8 +10,14 @@ from tools.lexicons import HAN
 SOURCES = {
     'z': ('БКРС', 'Локальная выгрузка БКРС · bkrs.info'),
     'j': ('НЯРС', 'Локальная выгрузка НЯРС · nyars.moe/downloads'),
-    'k': ('Kaikki · Korean', 'English Wiktionary contributors · Kaikki.org · CC BY-SA 4.0 · обработано для Siyu'),
-    'v': ('Kaikki · Vietnamese', 'English Wiktionary contributors · Kaikki.org · CC BY-SA 4.0 · обработано для Siyu'),
+    'k': ('Wiktionary · Korean (Kaikki)', 'English Wiktionary contributors · Kaikki.org · CC BY-SA 4.0 · обработано для Siyu'),
+    'v': ('Wiktionary · Vietnamese (Kaikki)', 'English Wiktionary contributors · Kaikki.org · CC BY-SA 4.0 · обработано для Siyu'),
+    'cedict': ('CC-CEDICT', 'MDBG · CC BY-SA 4.0 · mdbg.net · кантонские чтения Pleco, CC BY-SA 3.0'),
+    'canto': ('CC-Canto', 'Pleco Software · CC BY-SA 3.0 · cc-canto.org'),
+    'jmdict': ('JMdict', 'EDRDG · edrdg.org · CC BY-SA 4.0 · старые формы по таблицам kyujipy 0.6.8, MIT, Emmanuel Ternon'),
+    'kanjidic': ('KANJIDIC2', 'EDRDG · edrdg.org · CC BY-SA 4.0'),
+    'keng': ('kengdic', 'Joe Speigle · github.com/garfieldnate/kengdic · MPL 2.0'),
+    'hanjadic': ('hanjadic', 'Архив 2016 · github.com/amadeusine/hanja-dictionary · engdic, nabi, Unihan и NIKL'),
     'u': ('Unicode · Unihan', 'Unicode, Inc. · Unicode License v3 · unicode.org/license.txt')
 }
 
@@ -27,17 +34,27 @@ def metadata(db):
             'rad':[r[0] for r in db.execute('SELECT DISTINCT radical FROM cforms')],
             'n':[r[0] for r in db.execute('SELECT DISTINCT strokes FROM cforms')],
             'sources':[f'{name} · {result[k][1]:,} · {result[k][0]} · {license}'
-                       for k,(name,license) in SOURCES.items()]}
+                       for k,(name,license) in SOURCES.items() if k in result],
+            'names':[name for key,(name,_) in SOURCES.items() if key in result]}
 
 
 def item(row):
     lang = row['lang']
-    source, license = SOURCES[lang]
+    parts = row['uid'].split(':')
+    key = parts[2] if len(parts)==4 else lang
+    source, license = SOURCES[key]
     read = row['reading']
-    if row['extra']:
+    if key in ('cedict','canto') and row['extra']:
+        mandarin = '普通话 ' + read
+        cantonese = '粵 ' + row['extra'].replace('/', ' / ')
+        read = ' · '.join([mandarin,cantonese] if key=='cedict' else [cantonese,mandarin])
+    elif row['extra']:
         read = row['extra'].replace('/', ' / ') + ' · ' + read
-    return dict(lang=lang,text=row['text'],reading=read,source=source,license=license,
+    result = dict(lang=lang,text=row['text'],reading=read,source=source,license=license,
                 han=row['han'],uid=row['uid'],**{row['ml']:row['meaning']})
+    if 'translation' in row.keys() and row['translation']:
+        result['ru'] = row['translation']
+    return result
 
 
 def word(row):
@@ -56,7 +73,9 @@ def linked(db, row):
 
 
 def character(body):
-    return dict(json.loads(body),source=SOURCES['u'][0],license=SOURCES['u'][1])
+    doc = json.loads(body)
+    doc['source'], doc['license'] = SOURCES['kanjidic' if doc['id'].startswith('c:kanjidic:') else 'u']
+    return doc
 
 
 def get(db, uid):
@@ -66,9 +85,11 @@ def get(db, uid):
     if uid.startswith('w:shared:'):
         row = db.execute('SELECT * FROM links WHERE k=?',(uid[9:],)).fetchone()
         return linked(db,row) if row else None
-    if uid.startswith('c:unihan:'):
-        row = db.execute('SELECT body FROM chars WHERE head=?',(uid[9:],)).fetchone()
-        return character(row[0]) if row else None
+    if uid.startswith(('c:unihan:', 'c:kanjidic:')):
+        row = db.execute('SELECT body FROM chars WHERE head=?',(uid.rsplit(':',1)[1],)).fetchone()
+        if row:
+            doc = character(row[0])
+            return doc if doc['id']==uid else None
 
 
 def decorate(docs, translator, translate=False, preview=False):
@@ -182,3 +203,82 @@ def find(db, o):
         if not lang:
             collect(comparisons(db,q,member,minimum,limit))
     return sorted(hits.values(),key=lambda d:d['rank'])[:limit]
+
+
+@contextmanager
+def library(path):
+    with ExitStack() as stack:
+        paths = [path]
+        addon = path.with_name('supplements.db')
+        if path.name == 'siyu.db' and addon.is_file():
+            paths.append(addon)
+        yield Library([stack.enter_context(closing(connect(p))) for p in paths])
+
+
+class Library:
+    def __init__(self, databases):
+        self.databases = databases
+
+    def info(self):
+        info = metadata(self.databases[0])
+        for db in self.databases[1:]:
+            addition = metadata(db)
+            for key in ('count','shared','sources','names'):
+                info[key] += addition[key]
+            for key in ('n','rad'):
+                info[key] = sorted(set(info[key]+addition[key]))
+        return info
+
+    def enrich(self, doc):
+        if len(self.databases)<2:
+            return doc
+        db = self.databases[1]
+        for i in doc.get('items',[]):
+            lang, text = i['lang'], i['text']
+            if lang not in ('k','v'):
+                continue
+            row = db.execute('SELECT * FROM sounds WHERE uid=?',(i['uid'],)).fetchone()
+            if row:
+                i['han'] = row['han']
+                i['ipa'] = row['ipa']
+            elif i['han']:
+                # Transfer pronunciation only on an exact match of both scripts.
+                sound = db.execute('SELECT reading,ipa FROM sounds WHERE lang=? AND text=? AND han=? '
+                                   "AND ipa!='' LIMIT 1",(lang,text,i['han'])).fetchone()
+                if sound:
+                    i['reading'], i['ipa'] = sound
+            if not i['reading'] and HAN.search(text):
+                forms = [r[0] for r in db.execute('SELECT DISTINCT text FROM sounds WHERE lang=? AND han=? LIMIT 2',
+                                                  (lang,text))]
+                if len(forms)==1:
+                    i['reading'] = forms[0]
+        return doc
+
+    def search(self, options):
+        hits = {}
+        for index, db in enumerate(self.databases):
+            for doc in find(db,options):
+                key = doc['id']
+                if index and key.startswith('w:shared:'):
+                    # Resolve a bookmark to the same set of entries as its preview.
+                    doc['id'] = 'w:shared:extra:' + doc['base']
+                if key not in hits or doc['rank'] < hits[key]['rank']:
+                    hits[key] = doc
+        limit = min(1000,max(1,int(options.get('limit',31))))
+        # Prioritize the character itself, but preserve dictionary order for readings.
+        ordered = sorted(hits.values(), key=lambda d: (d['rank'], d['rank']==0 and d['kind']!='c'))
+        return [self.enrich(d) for d in ordered[:limit]]
+
+    def fetch(self, uid):
+        if uid.startswith('w:shared:extra:'):
+            if len(self.databases) < 2:
+                return None
+            doc = get(self.databases[1], 'w:shared:' + uid.removeprefix('w:shared:extra:'))
+            if doc:
+                doc['id'] = uid
+                return self.enrich(doc)
+            return None
+        for db in self.databases:
+            doc = get(db,uid)
+            if doc:
+                return self.enrich(doc)

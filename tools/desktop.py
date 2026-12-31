@@ -69,13 +69,13 @@ class Desktop(Page):
             o = json.loads(self.rfile.read(n))
             if not isinstance(o,dict):
                 raise ValueError()
-            with closing(lookup.connect(self.server.database)) as db:
+            with lookup.library(self.server.database) as catalog:
                 if o['action']=='info':
-                    result = lookup.metadata(db)
+                    result = catalog.info()
                 elif o['action']=='find':
-                    result = lookup.decorate(lookup.find(db,o),self.server.translator,preview=True)
+                    result = lookup.decorate(catalog.search(o),self.server.translator,preview=True)
                 elif o['action'] in ('get','translate'):
-                    d = lookup.get(db,o['id'])
+                    d = catalog.fetch(o['id'])
                     result = lookup.decorate([d],self.server.translator,o['action']=='translate')[0] if d else None
                 else:
                     raise ValueError()
@@ -89,8 +89,8 @@ class Desktop(Page):
 
 
 def server(port, database=DATABASE):
-    with closing(lookup.connect(database)) as db:
-        lookup.metadata(db)
+    with lookup.library(database) as catalog:
+        catalog.info()
     service = ThreadingHTTPServer(('127.0.0.1',port),Desktop)
     service.address = '127.0.0.1:'+str(service.server_port)
     service.database = database

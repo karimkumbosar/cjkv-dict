@@ -27,6 +27,9 @@ class Entry:
     han: str = ''
     pos: str = ''
     extra: str = ''
+    translation: str = ''
+    ipa: str = ''
+    etym: str = ''
 
 
 def bkrs(path):
@@ -115,4 +118,21 @@ def kaikki(path, lang):
             gloss = unique((' · '.join(s.get('glosses', [])) for s in senses), '\n')
             example = unique((' — '.join(filter(None, (e.get('text'), e.get('english'))))
                               for s in senses for e in s.get('examples', [])[:1]), '\n')
-            yield Entry(lang, record['word'], unique(readings), gloss, 'en', example, han, record.get('pos',''))
+            ipa = next((s['ipa'] for s in record.get('sounds', []) if s.get('ipa')), '')
+            etym = ''
+            if not han and lang == 'k':
+                for t in record.get('etymology_templates', []):
+                    if t.get('name','').lower() != 'ko-etym-sino':
+                        continue
+                    args = t.get('args', {})
+                    parts = [args[str(n)] for n in range(1,20,2) if args.get(str(n))]
+                    if not parts:
+                        continue
+                    forms = []
+                    for part in parts:
+                        match = re.fullmatch(r'[^()]*\(([^()]+)\)',part)
+                        forms.append(match[1] if match else part)
+                    etym = unique((s for s in ''.join(forms).split('/') if len(s)==len(record['word'])
+                                   and all(HAN.fullmatch(c) for c in s)), '/')
+            yield Entry(lang, record['word'], unique(readings), gloss, 'en', example, han, record.get('pos',''),
+                        ipa=ipa, etym=etym)

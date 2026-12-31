@@ -83,6 +83,15 @@ async function find(o={}){
   }
   if(desktop){
     const external=await request('find',{q,lang,kind,rad,n,part,region,member,min,limit});
+    // Supplement starter pronunciations only when both spellings match.
+    const phonetics=new Map();
+    const soundKey=i=>[i.lang,i.text,i.han].join('|');
+    for(const d of external)for(const i of d.items||[]){
+      if(i.ipa&&i.han)phonetics.set(soundKey(i),i.ipa);
+    }
+    for(const {d} of result)for(const i of d.items||[]){
+      if(!i.ipa&&i.han)i.ipa=phonetics.get(soundKey(i));
+    }
     for(const d of external){
       const curated=d.id.startsWith('w:shared:')&&local.get('w:'+d.base);
       if(curated&&[...d.langs].every(l=>curated.langs.includes(l))&&result.some(x=>x.d===curated))continue;
@@ -151,14 +160,50 @@ function chooseForm(d,q='',o={},r=''){
   return candidates.find(f=>f.g===q&&f.r===r)||candidates.find(f=>f.g===q)||candidates.find(f=>f.r===r)||candidates[0]||d.forms[0];
 }
 function result(d,q='',o={},x=null){
-  if(st.page==='compare'&&d.kind==='w')return sharedWord(d,{g:q},'result ');
-  const l=st.lang||user.order[0],ch=d.kind==='c';
-  const f=ch?chooseForm(d,x?.[1]||q,o,x?.[2]||({j:'j',k:'k',v:'v'}[st.lang]||'')):null;
-  const item=!ch&&(d.items.find(i=>i.lang===st.lang)||d.items.find(i=>i.text.split('/').includes(q)||q&&strip(i.reading)===strip(q))||d.items.find(i=>i.lang===l)||d.items[0]);
-  const title=ch?han(f.g,f.r):'<span class="han" lang="'+tags[item.lang]+'">'+esc(item.text.split('/').find(t=>t===q)||item.text.split('/')[0])+'</span>';
-  const reading=ch?(d.read['zjkv'.indexOf(l)]||d.read.find(Boolean)||code(f.g)).split(' ')[0]:item.reading||d.base;
-  const label=ch?'':(d.items.length>1?' · '+d.items.map(i=>shortLang[i.lang]).join(' / '):' · '+shortLang[item.lang]);
-  return btn('open', '<span class="sample '+(ch?'':'word')+'">'+title+'</span><span class="resultText"><strong>'+esc(gloss(item||d,d))+'</strong><small>'+esc((user.readings?reading:ch?code(f.g):langs[item.lang])+label)+'</small></span>'+icon('right'),pack(ref(d,f)),'result');
+  const ch=d.kind==='c', lang=st.lang||'', preferred=lang||user.order[0];
+  const compact=!q&&!lang&&st.page==='home'&&!Object.keys(o).length;
+  const f=ch?chooseForm(d,x?.[1]||q,o,x?.[2]||({j:'j',k:'k',v:'v'}[lang]||'')):null;
+  const items=ch?[]:[...user.order].map(l=>d.items.find(i=>i.lang===l)).filter(Boolean);
+  const item=items.find(i=>i.lang===lang)||items.find(i=>i.text.split('/').includes(q))||
+    items.find(i=>q&&[i.text,i.reading].some(s=>s&&strip(s)===strip(q)))||items[0];
+  const multi=!ch&&!lang&&!compact&&items.length>1;
+  const readings=[];
+  let title, label, meaning;
+  function line(l,text){
+    if(text)readings.push('<span lang="'+tags[l]+'"><b>'+shortLang[l]+'</b>'+esc(text)+'</span>');
+  }
+  if(ch){
+    title=han(f.g,f.r);
+    meaning=gloss(d);
+    label=code(f.g);
+    const languages=lang?[lang]:compact?[preferred]:[...user.order];
+    if(user.readings)for(const l of languages)line(l,d.read['zjkv'.indexOf(l)]);
+  }else{
+    const forms=item.text.split('/');
+    const head=forms.find(s=>s===q)||forms[0];
+    const native=item.lang==='k'||item.lang==='v';
+    const written=(item.han||'').split('/').filter(Boolean);
+    const spelling=multi?d.base:head;
+    let variants=multi?items.flatMap(i=>[...i.text.split('/'),...(i.han||'').split('/')]).filter(s=>s&&[...s].every(isHan)):
+      native?written:[...forms,...written];
+    variants=[...new Set(variants)].filter(v=>v!==spelling);
+    title='<span class="han" lang="'+(multi?'zh-Hant':tags[item.lang])+'">'+esc(spelling)+'</span>'+
+      (variants.length?'<span class="resultVariants" lang="'+tags[item.lang]+'">'+esc(variants.join(' / '))+'</span>':'');
+    meaning=multi?(d.ru||d.en?gloss(d):[...new Set(items.map(i=>gloss(i,d)))].join(' · ')):gloss(item,d);
+    label=multi?items.map(i=>shortLang[i.lang]).join(' · '):langs[item.lang];
+    for(const i of multi?items:[item]){
+      const localForm=i.text.split('/')[0];
+      const nativeText=multi&&![...localForm].every(isHan)?localForm:'';
+      const sounds=user.readings?[i.reading,i.ipa]:[];
+      line(i.lang,[...new Set([nativeText,...sounds].filter(s=>s&&s!==spelling))].join(' · '));
+    }
+  }
+  const source=compact?'':item?.source||d.source||'';
+  const meta=(multi||ch?'':flag(item.lang))+esc(label)+(source&&!multi?' · '+esc(source):'');
+  return btn('open','<span class="resultText"><small>'+meta+'</small><strong>'+esc(meaning)+'</strong></span>'+
+    '<span class="resultForms"><span class="resultHead">'+title+'</span>'+
+    (readings.length?'<span class="resultReadings">'+readings.join('')+'</span>':'')+'</span>'+icon('right'),
+    pack(ref(d,f)),'result'+(multi?' multilingual':''));
 }
 function hero(){
   const f=day.forms[0];
@@ -221,7 +266,7 @@ function word(d){
     if(!item)return single?'':'<div class="info"><span>'+langs[l]+'</span>Нет данных</div>';
     const spelling=esc(item.text.replaceAll('/',' / '));
     const hanForms=item.han&&item.han!==item.text?' ('+esc(item.han.split('/').join(' / '))+')':'';
-    const read=l==='z'?pronunciation(item):item.reading;
+    const read=l==='z'?pronunciation(item):[item.reading,item.ipa].filter(Boolean).join(' · ');
     const source=item.source&&!single?'<small>'+esc(item.source)+'</small>':'';
     const link=item.uid&&!single?btn('open','Открыть статью',pack([item.uid,'','']),'action'):'';
     const refs=l==='j'?jitenWord(item.text):'';
@@ -308,7 +353,7 @@ function settings(){
     '<div class="info">Язык толкований<div class="segmented">'+choices({ru:'Русский',en:'English'},'meaningLang',user.meaningLang)+'</div></div>');
   if(installed){
     const stats=$('[data-a="sources"]').closest('section').querySelector('p');
-    stats.textContent='БКРС, НЯРС, Kaikki и Unihan. '+installed.shared.toLocaleString('ru-RU')+' сопоставлений по написанию. Английские значения переводятся на этом компьютере при открытии статьи.';
+    stats.textContent=(installed.names?.join(', ')||'БКРС, НЯРС, Wiktionary, Unihan')+'. '+installed.shared.toLocaleString('ru-RU')+' сопоставлений по написанию. Английские значения переводятся на этом компьютере при открытии статьи.';
   }
 }
 async function render(){

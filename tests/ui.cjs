@@ -30,7 +30,33 @@ const path=require('node:path');
     await click('back');
   }
   await l('#q').fill('发');
-  assert.equal(await p.locator('.result .sample').count(),2);
+  assert.equal(await p.locator('.result .resultHead').count(),2);
+  assert.equal(await p.locator('.result .sample').count(),0);
+  for(const w of [320,390,1280]){
+    await p.setViewportSize({width:w,height:820});
+    const rows=await p.locator('.listgrid .result').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect()));
+    assert.ok(rows[0].bottom<=rows[1].top&&rows[0].left===rows[1].left);
+    for(const [lang,q] of [['k','학생'],['v','học sinh']]){
+      await click('page','home');
+      await click('lang',lang);
+      await l('#q').fill(q);
+      const row=l('.listgrid .result');
+      assert.equal(await row.locator('.resultHead .han').innerText(),q);
+      assert.equal(await row.locator('.resultVariants').innerText(),'學生');
+      const left=await row.locator('.resultText').boundingBox();
+      const right=await row.locator('.resultHead').boundingBox();
+      assert.ok(left.x+left.width<=right.x);
+      if(lang==='k'){
+        const read=row.locator('.resultReadings');
+        assert.match(await read.innerText(),/haksaeng/);
+        assert.ok((await read.boundingBox()).y>=right.y+right.height);
+      }
+      await width();
+    }
+    await click('page','home');
+    await l('#q').fill('发');
+  }
+  await p.setViewportSize({width:390,height:844});
   await search('竜');
   await click('jump','variants');
   assert.match(await l('main').innerText(),/立\s+№ 117/);

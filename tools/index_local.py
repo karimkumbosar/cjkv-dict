@@ -41,11 +41,18 @@ def variants(path):
     return maps
 
 
-def load_words(db, files):
+def word_id(e):
+    key = '\0'.join([e.lang,e.text,e.reading,e.han,e.meaning,e.pos,e.example])
+    return 'w:ext:' + hashlib.blake2b(key.encode(),digest_size=12).hexdigest()
+
+
+def load_words(db, files, streams=None):
     maps = variants(files['u'])
     words, terms, members, candidates = [], [], [], []
+    extended = streams is not None
+    insert = 'INSERT INTO words VALUES(' + ','.join('?' * (12 if extended else 11)) + ')'
     def flush():
-        db.executemany('INSERT INTO words VALUES(?,?,?,?,?,?,?,?,?,?,?)', words)
+        db.executemany(insert, words)
         db.executemany('INSERT INTO terms VALUES(?,?,?,?)', terms)
         db.executemany('INSERT INTO members VALUES(?,?,?,?)', members)
         db.executemany('INSERT INTO candidates VALUES(?,?,?)', candidates)
@@ -56,28 +63,36 @@ def load_words(db, files):
 
     start = time.monotonic()
     count = 0
-    for lang, stream in [('j', nyars(files['j'])), ('k', kaikki(files['k'],'k')),
-                         ('v', kaikki(files['v'],'v')), ('z', bkrs(files['z']))]:
+    if streams is None:
+        streams = [('j', nyars(files['j'])), ('k', kaikki(files['k'],'k')),
+                   ('v', kaikki(files['v'],'v')), ('z', bkrs(files['z']))]
+    for source, stream in streams:
         before = count
         for e in stream:
             count += 1
-            if lang == 'j':
+            lang = e.lang
+            if source == 'j':
                 e.extra = '/'.join(dict.fromkeys(filter(None, (kana(r) for r in e.reading.split(' / ')))))
                 e.reading = ' / '.join(dict.fromkeys(r.replace('!', '') for r in e.reading.split(' / ')))
-            key = '\0'.join([lang,e.text,e.reading,e.han,e.meaning,e.pos,e.example])
-            uid = 'w:ext:' + hashlib.blake2b(key.encode(),digest_size=12).hexdigest()
-            words.append((count,uid,lang,e.text,e.reading,e.meaning,e.ml,e.example,e.han,e.pos,e.extra))
+            uid = word_id(e)
+            if source != lang:
+                uid = 'w:ext:' + source + ':' + uid[6:]
+            words.append((count,uid,lang,e.text,e.reading,e.meaning,e.ml,e.example,e.han,e.pos,e.extra) + ((e.translation,) if extended else ()))
             forms = e.text.split('/') + (e.han.split('/') if e.han else [])
             aliases = {}
             if e.reading:
                 for r in re.split(r'\s*/\s*|[,，;]\s*',e.reading):
                     aliases[fold(r)] = 1
+                    if source in ('cedict','canto'):
+                        aliases[fold(re.sub('[0-6]', '', r).replace('u:', 'ü'))] = 1
                     if ':' in r:
                         aliases[fold(r.replace('o:', 'ou').replace(':',''))] = 1
                         aliases[fold(r.replace(':',''))] = 1
             if e.extra:
                 for r in e.extra.split('/'):
                     aliases[fold(r)] = 1
+                    if source in ('cedict','canto'):
+                        aliases[fold(re.sub('[0-6]', '', r))] = 1
             chars, keys = set(), set()
             for s in forms:
                 glyphs = HAN.findall(s)
@@ -100,10 +115,10 @@ def load_words(db, files):
             if count % 250000 == 0:
                 print(count, round(time.monotonic()-start), 's',flush=True)
         flush()
-        print(lang, count-before, flush=True)
+        print(source, count-before, flush=True)
         if count == before:
-            raise ValueError(f'No entries in {files[lang]}')
-        db.execute('INSERT INTO metadata VALUES(?,?)', (lang,compact([files[lang].name,count-before])))
+            raise ValueError(f'No entries in {files[source]}')
+        db.execute('INSERT INTO metadata VALUES(?,?)', (source,compact([files[source].name,count-before])))
         db.commit()
 
 

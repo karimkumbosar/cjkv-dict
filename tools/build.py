@@ -100,6 +100,8 @@ def starter():
             '漢語':['китайский язык','китайская лексика','китайский язык','китайский язык'],
         }.get(base)
         for i in items:
+            if i['lang'] in ('k','v'):
+                i['han'] = base
             i['gloss'] = gloss[LANGS.index(i['lang'])] if gloss else ru
         yield dict(id='w:'+base, kind='w', base=base, ru=ru, en=en, items=items,
                    status=status, note=note, pos='существительное' if base not in ['小心','上學'] else '',source=SOURCE)

@@ -32,6 +32,17 @@ const assert=require('node:assert/strict');
     await p.waitForSelector('.hero');
     await click('page','settings');
     assert.match(await text('main'),/БКРС, НЯРС/);
+    if((await text('main')).includes('CC-Canto')){
+      for(const [lang,q] of [['k','학생'],['v','học sinh']]){
+        await click('page','home');
+        await click('lang',lang);
+        await p.fill('#q',q);
+        await p.waitForSelector('.listgrid .result');
+        assert.equal(await text('.resultVariants'),'學生');
+        assert.match(await text('.resultReadings'),/\[/);
+      }
+      await click('page','settings');
+    }
     await click('meaningLang','en');
     await search('도서관','k');
     assert.match(await text('.meaning'),/library/);
@@ -92,6 +103,6 @@ const assert=require('node:assert/strict');
     await p.locator('#catalog .tile').first().waitFor();
     assert.ok(await p.locator('#catalog .tile').count()>=214);
     assert.deepEqual(errors,[]);
-    console.log('Full desktop integration passed: local API, four sources, search, shared forms, language switch, cached translation, bookmarks, and Unihan.');
+    console.log('Full desktop integration passed: local API, installed sources, search, shared forms, language switch, cached translation, bookmarks, and Unihan.');
   }finally{if(b)await b.close();server.kill()}
 })().catch(err=>{console.error(err);process.exitCode=1});

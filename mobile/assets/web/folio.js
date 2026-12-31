@@ -84,7 +84,7 @@ function regionWord(w,l,f){
   const forms=item.text.split('/');
   const title=forms.find(x=>x.includes(f.g))||forms[0];
   const wordLang=item.lang===regionLanguage[f.r]?regions[f.r][2]:tags[item.lang];
-  return btn('open','<span class="lexeme" lang="'+wordLang+'">'+esc(title)+'</span><span class="definition">'+
+  return btn('open','<span class="lexeme" lang="'+wordLang+'">'+esc(title)+(item.han&&item.han!==title?'<small>'+esc(item.han)+'</small>':'')+'</span><span class="definition">'+
     esc(gloss(item,w))+(user.readings&&item.reading?'<small>'+esc(item.reading)+'</small>':'')+
     '</span>'+icon('right'),pack(ref(w)),'wordRow');
 }

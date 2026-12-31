@@ -3,11 +3,14 @@ import re
 from tools import build, importers
 
 
-def index_characters(db, path):
+def index_characters(db, path, records=None):
     known = {f['g'] for d in build.starter() for f in d.get('forms', [])}
     count = 0
-    for d in importers.unihan(path, build.RADICALS):
-        if d['head'] in known:
+    source = 'u' if records is None else 'kanjidic'
+    if records is None:
+        records = importers.unihan(path, build.RADICALS)
+    for d in records:
+        if source == 'u' and d['head'] in known:
             continue
         count += 1
         build.prepare(d)
@@ -18,8 +21,8 @@ def index_characters(db, path):
         for f in d['forms']:
             for key, *_ in f['keys'] or [('',)]:
                 db.execute('INSERT INTO cforms VALUES (?,?,?,?,?)', (d['head'],f['g'],key,f['n'],f['r']))
-    db.execute('INSERT OR REPLACE INTO metadata VALUES (?,?)', ('u',build.compact([path.name,count])))
-    print('Unihan', count, flush=True)
+    db.execute('INSERT OR REPLACE INTO metadata VALUES (?,?)', (source,build.compact([path.name,count])))
+    print(source, count, flush=True)
 
 
 def index_links(db):
@@ -73,7 +76,7 @@ def index_links(db):
     db.execute('INSERT OR REPLACE INTO metadata VALUES (?,?)', ('links',build.compact(['Сопоставления',count])))
 
 
-def finish(db, path):
+def finish(db, path, records=None):
     db.executescript("""
     DROP TABLE IF EXISTS links;
     DROP TABLE IF EXISTS lterms;
@@ -89,7 +92,7 @@ def finish(db, path):
     CREATE TABLE cforms(head TEXT, g TEXT, radical TEXT, strokes INTEGER, region TEXT);
     """)
     index_links(db)
-    index_characters(db, path)
+    index_characters(db, path, records)
     db.executescript("""
     CREATE INDEX by_lterm ON lterms(term,rank,k);
     CREATE INDEX by_lmember ON lmembers(g,n DESC,k);
