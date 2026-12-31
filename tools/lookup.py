@@ -1,5 +1,8 @@
 """Read-only lookups for the desktop dictionary. Each request owns its connection."""
+from functools import lru_cache
+import gzip
 import json
+from pathlib import Path
 import re
 import sqlite3
 from contextlib import ExitStack, closing, contextmanager
@@ -72,9 +75,30 @@ def linked(db, row):
                 source='Сопоставление по написанию',license='Источники указаны у каждого языка.')
 
 
+@lru_cache(maxsize=1)
+def vietnamese_glosses():
+    path = Path(__file__).resolve().parents[1] / 'data' / 'nom.json.gz'
+    if not path.exists():
+        return {}
+    with gzip.open(path, 'rt', encoding='utf-8') as stream:
+        senses = json.load(stream)[2]
+    result = {}
+    for g, readings in senses.items():
+        for meanings, _ in readings.values():
+            gloss = next((s for s in meanings if not s.lower().startswith('chữ nôm form of ')), None)
+            if gloss:
+                result[g] = gloss
+                break
+    return result
+
+
 def character(body):
     doc = json.loads(body)
     doc['source'], doc['license'] = SOURCES['kanjidic' if doc['id'].startswith('c:kanjidic:') else 'u']
+    if not doc.get('en') and not doc.get('ru'):
+        doc['en'] = vietnamese_glosses().get(doc.get('head'), '')
+        if doc['en']:
+            doc['license'] += ' · ' + SOURCES['v'][1]
     return doc
 
 
@@ -178,6 +202,8 @@ def regional(db, q, raw, lang, member, limit):
     if not tokens or HAN.search(raw) or len(q)<2:
         return
     match = ' AND '.join('"'+s+'"' for s in tokens)
+    if len(tokens[-1]) >= 3:
+        match += '*'
     sql = ('SELECT w.* FROM gloss JOIN words w ON w.id=gloss.rowid WHERE gloss MATCH ?'
            +(' AND w.lang=?' if lang else '')+' LIMIT ?')
     for row in db.execute(sql,[match,*params,limit]):

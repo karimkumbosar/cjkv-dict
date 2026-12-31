@@ -12,12 +12,12 @@ from tools.index_local import LOCAL
 MODEL = 'translate-en_ru-1_9'
 
 
-def install(archive):
+def install(archive, base=LOCAL):
     """Extract only the model and vocabulary. Never execute package scripts."""
     with zipfile.ZipFile(archive) as z:
         for name in ('sentencepiece.model','model/model.bin','model/config.json',
                      'model/shared_vocabulary.json','metadata.json','README.md'):
-            z.extract(MODEL+'/'+name, LOCAL)
+            z.extract(MODEL+'/'+name, base)
 
 
 class Translator:

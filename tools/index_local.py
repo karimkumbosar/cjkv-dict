@@ -139,6 +139,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('directory',type=Path)
     parser.add_argument('--stage',choices=['all','index','finish'], default='all')
+    parser.add_argument('--output',type=Path,default=LOCAL)
     args = parser.parse_args()
     files = {}
     for lang,pattern in PATTERNS.items():
@@ -146,8 +147,9 @@ def main():
         if not matches:
             parser.error('Missing input: ' + pattern)
         files[lang] = matches[-1]
-    LOCAL.mkdir(exist_ok=True)
-    temp = DATABASE.with_suffix('.tmp')
+    args.output.mkdir(exist_ok=True,parents=True)
+    target = args.output/DATABASE.name
+    temp = target.with_suffix('.tmp')
     if args.stage == 'all':
         temp.unlink(missing_ok=True)
     elif not temp.exists():
@@ -167,8 +169,8 @@ def main():
             raise ValueError('Integrity check failed')
     finally:
         db.close()
-    temp.replace(DATABASE)
-    print(DATABASE, flush=True)
+    temp.replace(target)
+    print(target, flush=True)
 
 
 if __name__ == '__main__':

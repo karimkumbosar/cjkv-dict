@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf9f5">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; font-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; font-src 'self' data:">
 <title>四语 · Словарь</title>
 <style>@@STYLE@@
 @@FOLIO_STYLE@@
@@ -22,7 +22,14 @@
 <svg class="fabric" aria-hidden="true"><rect width="100%" height="100%"/></svg>
 <template id="art">@@ART@@</template>
 <script>const initialData=@@DB@@, radicals='@@RADICALS@@';</script>
-<script>@@READINGS@@
+<!-- Unihan, Unicode 18.0. Redistributed data subset, indexed and reformatted for Siyu.
+@@UNICODE_LICENSE@@
+-->
+<script type="application/octet-stream" id="glyphData">@@GLYPHS@@</script>
+<script type="application/octet-stream" id="nomData">@@NOM_DATA@@</script>
+<script>@@NOM_SCRIPT@@
+@@STRUCTURES@@
+@@READINGS@@
 @@THEME_SCRIPT@@
 @@FOLIO_SCRIPT@@
 @@SCRIPT@@</script>

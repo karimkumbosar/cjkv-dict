@@ -15,8 +15,16 @@ function bopomofo(s){
 }
 function zhuyin(pinyin){
   if(!pinyin||pinyin.length>120)return '';
+  if(pinyin.includes('普通话 '))pinyin=pinyin.split('普通话 ')[1].split(' · ')[0];
   const result=[];
   for(const word of pinyin.toLowerCase().split(/[\s'’-]+/u)){
+    const numbered=/^([a-zü:]+)([1-5])$/.exec(word);
+    if(numbered){
+      const sound=bopomofo(numbered[1].replace('u:','ü'));
+      if(!sound)return '';
+      result.push(numbered[2]==='5'?'˙'+sound:sound+['','','ˊ','ˇ','ˋ'][Number(numbered[2])]);
+      continue;
+    }
     const chars=[...word].map(c=>c.normalize('NFD'));
     for(let i=0;i<chars.length;){
       let matched=false;
@@ -82,7 +90,7 @@ function languageSwitch(d){
     '</div><small role="status">'+text+'</small></div>';
 }
 function dictionaryLink(g){
-  if(!local||!isHan(g))return '';
+  if(!local||!isHan(g)||nomType[g]==='nom')return '';
   return '<a class="sourceLink" href="https://jitenon.com/kanji/'+encodeURIComponent(g)+'" rel="noopener noreferrer" target="_blank">Jiten Online · '+esc(g)+' ↗</a>';
 }
 function jitenWord(text){

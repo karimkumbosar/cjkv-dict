@@ -149,3 +149,57 @@ main.hasFolio{max-width:1360px}
 @media(min-width:960px) and (max-width:1220px){.brand span{display:none}}
 @media(max-width:360px){.bar .row b{font-size:.92rem}}
 
+
+/* Catalogue and shared article layout */
+.scripts{border:1px solid var(--line);border-radius:14px;display:inline-flex}
+.scripts button{min-width:44px;font-size:1.15rem}
+#catalog>h2{font-size:1.2rem;margin:26px 0 0}
+#catalog section h2{color:var(--sub);font-size:.92rem}
+.componentEntry{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.componentEntry input{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);font-size:1.1rem}
+.componentEntry .primary{margin:0}
+.componentEntry button:disabled{opacity:.5}
+#components .secondary{margin-top:20px}
+.ids{font-size:1.15rem;overflow-wrap:anywhere}
+.fact summary,.wordGlyph summary{font-size:.8rem;color:var(--a);cursor:pointer}
+.wordFolio .wordTitle{background:var(--card);padding:40px 22px;align-content:center;text-align:center}
+.wordTitle h1.han{position:relative;font-size:calc(clamp(2rem,4.6vw,4.35rem)*var(--scale));font-weight:600;line-height:1.25;margin:0;max-width:100%;overflow-wrap:anywhere}
+.wordFolio .language{padding:14px 0}
+.wordFolio .language .han{font-size:calc(1.34rem * var(--scale));color:var(--text);margin:7px 0}
+.wordFolio .pron{font-size:1rem;line-height:1.6;color:var(--a);margin:6px 0}
+.wordFolio .readingBlock small{display:block;font-size:.8rem}
+.wordFolio .senses .sense{align-items:baseline}
+.wordFolio .meaning{font-size:1.08rem}
+.wordFolio .rail{position:static;scroll-margin-top:94px}
+.wordGlyph{padding:12px 0;overflow-wrap:anywhere}
+.wordGlyph+.wordGlyph{border-top:1px solid var(--line)}
+.glyphLink,.glyphStats{display:flex;align-items:center;width:100%;gap:10px;justify-content:flex-start}
+.glyphLink .han{font-size:calc(2rem * var(--scale))}
+.glyphLink span+span{font:500 .84rem Consolas,monospace;color:var(--sub)}
+.glyphLink svg,.glyphStats small{margin-left:auto;color:var(--sub)}
+.wordGlyph .piece{margin:8px 4px 0 0}
+.wordGlyph .action{gap:4px;padding-inline:0}
+.wordPage .centerpiece,.wordPage .sense>div{min-width:0;overflow-wrap:anywhere}
+.wordPage .wordTitle{grid-template-columns:minmax(0,1fr)}
+@media(max-width:540px){.wordTitle h1.han{font-size:calc(2.4rem * var(--scale))}}
+
+.wordFolio .sense .langTag{width:auto;height:auto;min-height:27px;padding:4px 8px;white-space:normal;line-height:1.55;max-width:42%;text-align:center}
+.wordFolio .wrap .chip{overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.variants .keyItem small{overflow-wrap:anywhere}
+
+.viPair+.viPair{border-top:1px dotted var(--line);margin-top:10px;padding-top:7px}
+.qattLine,.resultReadings>.qattLine{display:flex;gap:12px;align-items:center;color:var(--a);margin:4px 0}
+.viPair .qattLine{justify-content:space-between}
+.qattLine b{font:600 .72rem/1.35 "Segoe UI",sans-serif;letter-spacing:.07em;color:var(--sub)}
+.qatt{font:normal 1.65rem/1.45 SiyuPen;letter-spacing:normal;word-break:normal;overflow-wrap:anywhere;min-width:0}
+.resultReadings .qatt{font-size:1.28rem}
+.qattHelp{display:block;color:var(--sub);margin-top:6px}
+.nomPanel{margin-top:24px}
+.nomPanel small{color:var(--sub)}
+.nomSense,.nomLinks{margin:12px 0;padding-top:12px;border-top:1px solid var(--line)}
+.nomSense strong{color:var(--a);font-size:1.12rem}
+.nomSense p{margin:5px 0 9px;line-height:1.5}
+.nomPanel .piece{margin:4px 4px 0 0}
+.nomPanel .piece .han,.han:lang(vi):not(.privateNom){font-family:SiyuPen,"Microsoft YaHei",serif}
+.han.privateNom,.practice .big.privateNom{font:500 1rem/1.5 Consolas,monospace}
+.viWord{margin:10px 0}

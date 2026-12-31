@@ -32,7 +32,13 @@ class Desktop(Page):
     def content(self, name):
         data = super().content(name)
         if name == 'Siyu.html':
-            data = data.replace(b'<html lang="ru">', b'<html lang="ru" data-desktop="true">',1)
+            mode = b'desktop' if self.server.database else b'portable'
+            attrs = b' data-'+mode+b'="true"'
+            if (self.server.assets/'pen.ttf').is_file():
+                attrs += b' data-pen="true"'
+            if (self.server.assets/'nom-classes.json').is_file():
+                attrs += b' data-classes="true"'
+            data = data.replace(b'<html lang="ru">', b'<html lang="ru"'+attrs+b'>',1)
         return data
 
     def reply(self, body):
@@ -48,6 +54,21 @@ class Desktop(Page):
     def do_GET(self):
         if not self.valid_host():
             return
+        if self.path in ('/pen.ttf','/nom-classes.json'):
+            path=self.server.assets/self.path[1:]
+            if not path.is_file():
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type','font/ttf' if path.suffix=='.ttf' else 'application/json')
+            self.send_header('Content-Length',str(path.stat().st_size))
+            self.send_header('Cross-Origin-Resource-Policy','same-origin')
+            self.send_header('Cache-Control','private, max-age=3600')
+            self.end_headers()
+            import shutil
+            with path.open('rb') as stream:
+                shutil.copyfileobj(stream,self.wfile)
+            return
         if self.path == '/status':
             self.server.active = time.monotonic()
             self.reply('Siyu desktop v1')
@@ -57,7 +78,7 @@ class Desktop(Page):
     def do_POST(self):
         if not self.valid_host():
             return
-        if (self.path != '/api' or self.headers.get('Origin') != 'http://'+self.server.address
+        if (not self.server.database or self.path != '/api' or self.headers.get('Origin') != 'http://'+self.server.address
                 or self.headers.get_content_type() != 'application/json'):
             self.send_error(403)
             return
@@ -89,14 +110,24 @@ class Desktop(Page):
 
 
 def server(port, database=DATABASE):
-    with lookup.library(database) as catalog:
-        catalog.info()
+    if database:
+        with lookup.library(database) as catalog:
+            catalog.info()
     service = ThreadingHTTPServer(('127.0.0.1',port),Desktop)
     service.address = '127.0.0.1:'+str(service.server_port)
     service.database = database
-    service.translator = Translator(database.parent)
+    service.assets = database.parent if database else LOCAL
+    service.translator = Translator(database.parent) if database else None
     service.active = time.monotonic()
     return service
+
+
+def installed_database():
+    # A second checkout can reuse the user's existing local installation.
+    roots = [LOCAL, Path.home() / 'cjkv-dict' / 'data' / 'raw']
+    if os.environ.get('SIYU_DATA'):
+        roots.insert(0, Path(os.environ['SIYU_DATA']))
+    return next((root/'siyu.db' for root in roots if (root/'siyu.db').is_file()), None)
 
 
 def window(address):
@@ -106,7 +137,7 @@ def window(address):
             if os.environ.get(root):
                 exe = Path(os.environ[root])/index
                 if exe.is_file():
-                    subprocess.Popen([str(exe), '--app='+url])
+                    subprocess.Popen([str(exe), '--app='+url, '--no-first-run'])
                     return
     webbrowser.open(url)
 
@@ -116,6 +147,10 @@ def main():
     parser.add_argument('--port', type=int, default=PORT)
     parser.add_argument('--open', action='store_true')
     args = parser.parse_args()
+    database = installed_database()
+    if database is None and args.port == PORT:
+        # Keep the portable app separate from the private API and its storage.
+        args.port += 1
     if args.open:
         address = '127.0.0.1:'+str(args.port)
         try:
@@ -126,7 +161,7 @@ def main():
                     return
         except (OSError,http.client.HTTPException):
             pass
-    with server(args.port) as service:
+    with server(args.port,database) as service:
         if args.open:
             window(service.address)
             service.timeout = 5
@@ -142,6 +177,7 @@ if __name__ == '__main__':
         main()
     except Exception:
         import traceback
+        LOCAL.mkdir(parents=True,exist_ok=True)
         (LOCAL/'desktop-error.log').write_text(traceback.format_exc(),encoding='utf8')
         if os.name=='nt':
             import ctypes

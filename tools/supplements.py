@@ -153,6 +153,7 @@ def assemble(db, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory',type=Path)
+    parser.add_argument('--output',type=Path,default=index_local.LOCAL)
     args = parser.parse_args()
     files = {}
     for key, pattern in PATTERNS.items():
@@ -160,8 +161,8 @@ def main():
         if not matches:
             parser.error('Missing input: ' + pattern)
         files[key] = matches[-1]
-    index_local.LOCAL.mkdir(exist_ok=True)
-    target = index_local.LOCAL/'supplements.db'
+    args.output.mkdir(exist_ok=True,parents=True)
+    target = args.output/'supplements.db'
     temp = target.with_suffix('.tmp')
     temp.unlink(missing_ok=True)
     with closing(sqlite3.connect(temp)) as db:

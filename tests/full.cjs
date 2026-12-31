@@ -102,6 +102,15 @@ const assert=require('node:assert/strict');
     await click('page','catalog');
     await p.locator('#catalog .tile').first().waitFor();
     assert.ok(await p.locator('#catalog .tile').count()>=214);
+    await search('𡗶','v');
+    await p.locator('.senses .original').waitFor();
+    assert.match(await text('.senses'),/sky/);
+    if(await p.evaluate(()=>document.documentElement.dataset.pen)){
+      await p.locator('.readings .qatt').first().waitFor();
+      assert.ok(await p.evaluate(()=>penReady&&document.fonts.check('30px SiyuPen')));
+      await search('học sinh','v');
+      await p.locator('.viWord .qatt').first().waitFor();
+    }
     assert.deepEqual(errors,[]);
     console.log('Full desktop integration passed: local API, installed sources, search, shared forms, language switch, cached translation, bookmarks, and Unihan.');
   }finally{if(b)await b.close();server.kill()}

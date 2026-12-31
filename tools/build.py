@@ -221,7 +221,13 @@ def render(records):
     motifs = ('common','china','japan','korea','viet')
     page = page.replace('@@MOTIFS@@','\n'.join((WEB/'art'/f'{name}.svg').read_text(encoding='utf8') for name in motifs))
     page = page.replace('@@READINGS@@',(WEB/'readings.js').read_text(encoding='utf8'))
+    import base64
     page = page.replace('@@RADICALS@@', RADICALS)
+    page = page.replace('@@UNICODE_LICENSE@@',(DATA/'LICENSE.unicode').read_text(encoding='utf8'))
+    page = page.replace('@@STRUCTURES@@',(WEB/'structures.js').read_text(encoding='utf8'))
+    page = page.replace('@@NOM_SCRIPT@@',(WEB/'nom.js').read_text(encoding='utf8'))
+    page = page.replace('@@NOM_DATA@@',base64.b64encode((DATA/'nom.json.gz').read_bytes()).decode())
+    page = page.replace('@@GLYPHS@@',base64.b64encode((DATA/'glyphs.json.gz').read_bytes()).decode())
     (ASSETS/'view.html').write_text(page.replace('@@DB@@','null'),encoding='utf8')
     data = compact(records).replace('<',r'\u003c')
     (ROOT/'Siyu.html').write_text(page.replace('@@DB@@',data),encoding='utf8')

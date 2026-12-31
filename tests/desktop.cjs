@@ -78,7 +78,8 @@ const assert=require('node:assert/strict');
   await search('𡨸');
   assert.match(await text('#words'),/chữ Nôm/);
   await search('𠀀');
-  assert.match(await text('.senses'),/Нет данных/);
+  assert.match(await text('.senses'),/breathing in/);
+  assert.match(await text('.facts'),/Состав \(IDS\)/);
   assert.deepEqual(errors,[]);
   console.log('Desktop layout, themes, examples, regional forms, shared vocabulary and shortcuts passed.');
  }finally{await browser.close()}
