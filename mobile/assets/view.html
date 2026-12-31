@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf9f5">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; font-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; font-src data:">
 <title>四语 · Словарь</title>
 <style>*{box-sizing:border-box}
 :root,[data-theme=china]{--a:#af372b;--sun:#d45139;--paper:#f1e7d4;--ink:#383c37;--tint:#f6e8df}
@@ -306,7 +306,26 @@ main.hasFolio{max-width:1360px}
 .wordRow small{margin-top:3px}
 .equivalents{flex-wrap:wrap;gap:4px 15px;margin-top:6px}
 .equivalents>span{gap:5px}
-.equivalents small{font:600 .68rem/1 sans-serif}
+.equivalents small{font:650 .7rem/1 sans-serif;letter-spacing:.04em;border-radius:4px;padding:4px;background:var(--tint);color:var(--a);margin:0}
+.commonWord>span{min-width:0;flex:1}
+.commonWord .equivalents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:7px;margin-top:10px;font-size:.95rem}
+.commonWord .equivalents>span{display:flex;gap:8px;line-height:1.55}
+.commonWord .equivalents small{display:inline-flex;align-items:center;gap:5px}
+.flag{width:21px;height:14px;background:white;box-shadow:0 0 0 1px #0001;border-radius:2px;flex-shrink:0}
+.original{border-left:2px solid var(--line);margin:10px 0;padding-left:12px;white-space:pre-line;overflow-wrap:anywhere;color:var(--sub);font-size:.92rem;line-height:1.5}
+.original b{font-size:.72rem;color:var(--a);margin-right:5px}
+.commonWord .sharedTitle{font-size:calc(1.34rem * var(--scale));font-weight:700}
+.commonWord .aliases{font-size:1.02rem;color:var(--sub)}
+.definition{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;min-width:0}
+.definition small{display:block}
+.meaning{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65}
+.sourceLink{display:inline-block;font-size:.86rem;color:var(--a);padding:6px 6px 6px 0;text-underline-offset:3px}
+.translation{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:10px 0}
+.translation .segmented{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:3px}
+.translation .segmented .selected{background:var(--a);color:var(--card)}
+.language .action{margin-right:12px}
+.detailgrid>div{min-width:0}
+.detailgrid .wordTitle h1{line-height:1.45}
 .wordHint{margin:14px 0;display:block}
 .myNote{margin-top:10px}
 .myNote .action{gap:8px}
@@ -437,7 +456,101 @@ main.hasFolio{max-width:1360px}
 </svg>
 </template>
 <script>const initialData=null, radicals='一丨丶丿乙亅二亠人儿入八冂冖冫几凵刀力勹匕匚匸十卜卩厂厶又口囗土士夂夊夕大女子宀寸小尢尸屮山巛工己巾干幺广廴廾弋弓彐彡彳心戈戶手支攴文斗斤方无日曰月木欠止歹殳毋比毛氏气水火爪父爻爿片牙牛犬玄玉瓜瓦甘生用田疋疒癶白皮皿目矛矢石示禸禾穴立竹米糸缶网羊羽老而耒耳聿肉臣自至臼舌舛舟艮色艸虍虫血行衣襾見角言谷豆豕豸貝赤走足身車辛辰辵邑酉釆里金長門阜隶隹雨靑非面革韋韭音頁風飛食首香馬骨高髟鬥鬯鬲鬼魚鳥鹵鹿麥麻黃黍黑黹黽鼎鼓鼠鼻齊齒龍龜龠';</script>
-<script>// Character page. Keep exact glyphs separate from the language used to search for words.
+<script>// Convert marked pinyin one syllable at a time. Leave unsupported readings as supplied.
+const initials=Object.fromEntries('b p m f d t n l g k h j q x zh ch sh r z c s'.split(' ').map((s,i)=>[s,'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ'[i]]));
+const finals={a:'ㄚ',o:'ㄛ',e:'ㄜ',ai:'ㄞ',ei:'ㄟ',ao:'ㄠ',ou:'ㄡ',an:'ㄢ',en:'ㄣ',ang:'ㄤ',eng:'ㄥ',er:'ㄦ',
+  i:'ㄧ',ia:'ㄧㄚ',io:'ㄧㄛ',ie:'ㄧㄝ',iao:'ㄧㄠ',iu:'ㄧㄡ',ian:'ㄧㄢ',in:'ㄧㄣ',iang:'ㄧㄤ',ing:'ㄧㄥ',
+  u:'ㄨ',ua:'ㄨㄚ',uo:'ㄨㄛ',uai:'ㄨㄞ',ui:'ㄨㄟ',uan:'ㄨㄢ',un:'ㄨㄣ',uang:'ㄨㄤ',ueng:'ㄨㄥ',ong:'ㄨㄥ',
+  ü:'ㄩ',üe:'ㄩㄝ',üan:'ㄩㄢ',ün:'ㄩㄣ',iong:'ㄩㄥ'};
+function bopomofo(s){
+  if(/^y/.test(s))s=s.replace(/^yu/,'ü').replace(/^yi/,'i').replace(/^you$/,'iu').replace(/^y/,'i');
+  if(/^w/.test(s))s=s.replace(/^wu/,'u').replace(/^w/,'u').replace('uei','ui').replace('uen','un');
+  const initial=s.match(/^(?:[zcs]h|[bpmfdtnlgkhjqxrzcs])/)?.[0]||'';
+  let tail=s.slice(initial.length);
+  if(/^[jqx]$/.test(initial))tail=tail.replace(/^u/,'ü');
+  if(tail==='i'&&/^(?:[zcs]h?|r)$/.test(initial))return initials[initial];
+  return Object.hasOwn(finals,tail)?(initials[initial]||'')+finals[tail]:'';
+}
+function zhuyin(pinyin){
+  if(!pinyin||pinyin.length>120)return '';
+  const result=[];
+  for(const word of pinyin.toLowerCase().split(/[\s'’-]+/u)){
+    const chars=[...word].map(c=>c.normalize('NFD'));
+    for(let i=0;i<chars.length;){
+      let matched=false;
+      for(let n=Math.min(6,chars.length-i);n>0;n--){
+        const syllable=chars.slice(i,i+n).join('');
+        const tones=syllable.match(/[\u0304\u0301\u030c\u0300]/gu)||[];
+        if(tones.length>1)continue;
+        const sound=bopomofo(syllable.replace(/[\u0304\u0301\u030c\u0300]/gu,'').normalize('NFC'));
+        if(!sound)continue;
+        const tone={'\u0304':'','\u0301':'ˊ','\u030c':'ˇ','\u0300':'ˋ'}[tones[0]];
+        result.push(tone===undefined?'˙'+sound:sound+tone);
+        matched=true;i+=n;break;
+      }
+      if(!matched)return '';
+    }
+  }
+  return result.join(' ');
+}
+function pronunciation(i){
+  if(!user.readings)return '';
+  const read=i.reading||'';
+  if(i.lang==='z'){
+    const phonetic=zhuyin(read);
+    return [read,phonetic].filter(Boolean).join(' · ');
+  }
+  if(i.lang==='j'){
+    const kana=read.split(/[\s/·]+/).filter(s=>/^[ぁ-ゖァ-ヺー]+$/.test(s));
+    return kana.length?kana.join(' / '):read;
+  }
+  return i.text.split('/')[0];
+}
+function gloss(i,d=i){
+  if(user.meaningLang==='en'&&i.en)return i.en;
+  return i.ru||i.gloss||i.en||i.zh||d.ru||d.en||d.zh||'Нет данных';
+}
+function canTranslate(d){
+  return [d,...d.items||[]].some(i=>i.en&&(i.ru||desktop));
+}
+function original(i){
+  return i.machine&&i.en&&user.meaningLang==='ru'?'<div class="original" lang="en"><b>EN</b> '+esc(i.en)+'</div>':'';
+}
+function flag(l){
+  const star='<path d="M0 -1 .224 -.309 .951 -.309 .363 .118 .588 .809 0 .382 -.588 .809 -.363 .118 -.951 -.309 -.224 -.309Z" fill="#ffdf29"/>';
+  const designs={
+    j:'<circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+    v:'<path fill="#da251d" d="M0 0h30v20H0z"/><g transform="translate(15 10) scale(6)">'+star+'</g>',
+    z:'<path fill="#de2910" d="M0 0h30v20H0z"/><g transform="translate(5 5) scale(3)">'+star+'</g>'+
+      [[10,2,23],[12,4,46],[12,7,9],[10,9,30]].map(([x,y,a])=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+star+'</g>').join(''),
+    k:'<g transform="translate(15 10) rotate(33.69)"><circle r="5" fill="#cd2e3a"/>'+
+      '<path d="M-5 0A5 5 0 0 0 5 0a2.5 2.5 0 0 0-5 0 2.5 2.5 0 0 1-5 0" fill="#0047a0"/>'+
+      '<path stroke="#151515" stroke-width=".87" d="M-9.5 -2.5v5m1.3 -5v5m1.3 -5v5M9.5 -2.5v5m-1.3 -5v5m-1.3 -5v5M7 0h3"/>'+
+      '<path stroke="white" stroke-width=".55" d="M6 0h4"/><g transform="rotate(-67.38)"><path stroke="#151515" stroke-width=".87" d="M-9.5 -2.5v5m1.3 -5v5m1.3 -5v5M9.5 -2.5v5m-1.3 -5v5m-1.3 -5v5"/>'+
+      '<path stroke="white" stroke-width=".55" d="M-8.7 0h1M6.4 0h1m1.6 0h1"/></g></g>'
+  };
+  return '<svg class="flag" aria-hidden="true" viewBox="0 0 30 20">'+designs[l]+'</svg>';
+}
+function languageSwitch(d){
+  if(!canTranslate(d))return '';
+  const machine=[d,...d.items||[]].some(i=>i.machine);
+  const pending=desktop&&user.meaningLang==='ru'&&[d,...d.items||[]].some(i=>i.en&&!i.ru);
+  const text=pending?'Переводим на русский…':machine&&user.meaningLang==='ru'?'Машинный перевод':'';
+  return '<div class="translation"><div class="segmented">'+choices({ru:'RU',en:'EN'},'meaningLang',user.meaningLang)+
+    '</div><small role="status">'+text+'</small></div>';
+}
+function dictionaryLink(g){
+  if(!local||!isHan(g))return '';
+  return '<a class="sourceLink" href="https://jitenon.com/kanji/'+encodeURIComponent(g)+'" rel="noopener noreferrer" target="_blank">Jiten Online · '+esc(g)+' ↗</a>';
+}
+function jitenWord(text){
+  if(!local)return '';
+  const spelling=text.split('/')[0];
+  if([...spelling].length===1&&isHan(spelling))return dictionaryLink(spelling);
+  return '<a class="sourceLink" href="https://jitenon.com/search/['+encodeURIComponent(spelling)+']%20%23words" rel="noopener noreferrer" target="_blank">Jiten Online · '+esc(spelling)+' ↗</a>';
+}
+
+// Character page. Keep exact glyphs separate from the language used to search for words.
 const regionLanguage={c:'z',t:'z',h:'z',j:'j',o:'j',k:'k',v:'v',n:'v'};
 const shortLang={z:'ZH',j:'JA',k:'KO',v:'VI'};
 const formTitle=(d,f)=>f.r==='j'&&d.forms.some(a=>a.r==='o')?'Синдзитай':regions[f.r][1];
@@ -477,7 +590,8 @@ function readingRows(d){
   }).join('');
 }
 function information(d,f){
-  const variants=d.forms.map((a,i)=>{
+  const priority=a=>({j:0,o:1,c:2,t:3,h:4,k:5,v:6,n:7}[a.r]??8);
+  const variants=d.forms.map((a,i)=>({a,i})).sort((x,y)=>priority(x.a)-priority(y.a)).map(({a,i})=>{
     const label=regions[a.r];
     return btn('form',han(a.g,a.r)+'<span><b>'+label[0]+'</b><small>'+formTitle(d,a)+'</small></span>'+
       '<span class="stats">'+esc(a.keys.map(k=>k[0]).join(' / ')||'—')+'<small>'+strokeCount(a.n)+'</small></span>',
@@ -490,13 +604,13 @@ function information(d,f){
   return '<aside class="facts rail" id="facts"><div class="paperPanel"><h2>'+icon('grid')+'Сведения</h2><dl>'+
     fact('Unicode','<code>'+code(f.g)+'</code>')+fact(f.keys.length>1?'Ключи':'Ключ',keys)+fact('Число черт',f.n)+
     fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>Варианты написания</h2>'+
-    variants+'</div><details class="references"><summary>Источники и этимология</summary>'+sources(d)+
+    variants+'</div>'+dictionaryLink((f.r==='o'?f:d.forms.find(x=>x.r==='j')||f).g)+'<details class="references"><summary>Источники и этимология</summary>'+sources(d)+
     '<p>Этимология — '+esc(d.etymology||'нет данных')+'</p></details></aside>';
 }
 function senses(d,f){
-  const lines=d.senses||[{meaning:d.ru||d.en||'Нет данных',examples:[]}];
+  const lines=(user.meaningLang==='en'&&d.en?null:d.senses)||[{meaning:gloss(d),examples:[]}];
   const lang=regionLanguage[f.r];
-  return '<section class="senses"><h2>Значения и примеры</h2>'+lines.map(({meaning,examples},i)=>{
+  return '<section class="senses"><h2>Значения и примеры</h2>'+languageSwitch(d)+lines.map(({meaning,examples},i)=>{
     const example=examples.find(e=>e.lang===lang&&e.forms.some(x=>x.includes(f.g)))||
       examples.find(e=>e.lang===lang)||examples.find(e=>e.forms.some(x=>x.includes(f.g)))||examples[0];
     let phrase='';
@@ -508,7 +622,7 @@ function senses(d,f){
         (lang!==example.lang?'<small>'+langs[example.lang]+'</small>':'')+'</div>';
     }
     return '<div class="sense"><span class="number">'+(i+1)+'</span><div><h3>'+esc(meaning)+'</h3>'+phrase+'</div></div>';
-  }).join('')+'</section>';
+  }).join('')+original(d)+'</section>';
 }
 function details(d,f){
   const paths=d.paths?.[f.g];
@@ -530,15 +644,20 @@ function regionWord(w,l,f){
   const title=forms.find(x=>x.includes(f.g))||forms[0];
   const wordLang=item.lang===regionLanguage[f.r]?regions[f.r][2]:tags[item.lang];
   return btn('open','<span class="lexeme" lang="'+wordLang+'">'+esc(title)+'</span><span class="definition">'+
-    esc(item.gloss||w.ru||w.en||'Нет данных')+(user.readings&&item.reading?'<small>'+esc(item.reading)+'</small>':'')+
+    esc(gloss(item,w))+(user.readings&&item.reading?'<small>'+esc(item.reading)+'</small>':'')+
     '</span>'+icon('right'),pack(ref(w)),'wordRow');
 }
-function sharedWord(w,f){
+function sharedWord(w,f,extraClass=''){
   const items=[...user.order].map(l=>w.items.find(i=>i.lang===l)).filter(Boolean);
-  return btn('open','<span><b>'+esc(w.ru||w.en||w.base)+'</b><span class="equivalents">'+items.map(i=>{
-    const forms=i.text.split('/'),label=forms.find(s=>s.includes(f.g))||forms[0];
-    return '<span lang="'+tags[i.lang]+'"><small>'+shortLang[i.lang]+'</small>'+esc(label)+'</span>';
-  }).join('')+'</span>'+icon('right'),pack(ref(w)),'wordRow commonWord');
+  const forms=[...new Set([w.base,...items.filter(i=>i.lang==='j'||i.lang==='z').flatMap(i=>i.text.split('/'))])];
+  const title=forms.find(s=>s.includes(f.g))||forms[0];
+  const other=forms.filter(s=>s!==title);
+  const heading='<b class="sharedTitle">'+esc(title)+'</b>'+(other.length?' <span class="aliases">('+esc(other.join(' / '))+')</span>':'');
+  return btn('open','<span>'+heading+'<span class="equivalents">'+items.map(i=>{
+    const reading=pronunciation(i);
+    const label=reading||(user.readings?i.text.split('/')[0]:'');
+    return '<span lang="'+tags[i.lang]+'"><small title="'+langs[i.lang]+'">'+flag(i.lang)+shortLang[i.lang]+'</small>'+esc(label)+'</span>';
+  }).join('')+'</span></span>'+icon('right'),pack(ref(w)),extraClass+'wordRow commonWord');
 }
 async function relatedWords(d,f,id){
   const shared=st.wordMode==='common',lang=st.wordLang||regionLanguage[f.r]||user.order[0];
@@ -628,7 +747,19 @@ window.receive=(uid,value,error)=>{
   pending.delete(uid); if(error)p.reject(Error(error));else p.resolve(value);
 };
 const local=initialData&&new Map(initialData.map(d=>[d.id,d]));
-const get=async id=>id.startsWith('u:')?unknown(id.slice(2)):local?local.get(id):native('get',{id});
+const desktop=document.documentElement.dataset.desktop==='true';
+let installed;
+async function request(action,args={}){
+  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...args,action})});
+  if(!res.ok)throw Error('Siyu '+action+': '+res.status);
+  return res.json();
+}
+async function get(id){
+  if(id.startsWith('u:'))return unknown(id.slice(2));
+  if(!local)return native('get',{id});
+  if(local.has(id)||!desktop)return local.get(id);
+  return request('get',{id});
+}
 function unknown(g){
   return {id:'u:'+g,kind:'c',ru:'Нет данных',en:'',read:['','','',''],forms:[{g,r:'u',keys:[],n:0,parts:''}],source:'Unicode · код символа',paths:{}};
 }
@@ -646,9 +777,17 @@ async function find(o={}){
     const rank=term?(Object.hasOwn(d.terms,term)?d.terms[term]:null)??(Object.keys(d.terms).some(k=>k.startsWith(term))?4:9):0;
     if(rank<9)result.push({d,rank});
   }
+  if(desktop){
+    const external=await request('find',{q,lang,kind,rad,n,part,region,member,min,limit});
+    for(const d of external){
+      const curated=d.id.startsWith('w:shared:')&&local.get('w:'+d.base);
+      if(curated&&[...d.langs].every(l=>curated.langs.includes(l))&&result.some(x=>x.d===curated))continue;
+      result.push({d,rank:d.rank});
+    }
+  }
   return result.sort((a,b)=>a.rank-b.rank).slice(0,limit).map(x=>x.d);
 }
-let user={theme:'light',dark:false,size:100,scale:100,decor:true,history:[],stars:[],notes:{},groups:{},votes:{},order:'zjkv',readings:true};
+let user={theme:'light',dark:false,size:100,scale:100,decor:true,history:[],stars:[],notes:{},groups:{},votes:{},order:'zjkv',readings:true,meaningLang:'ru'};
 let st={page:'home',q:'',lang:'',filters:{}},stack=[], current, day, playTimer, tick=0, toastTimer;
 const ref=(d,f)=>[d.id,f?.g||'',f?.r||''];
 const pack=x=>JSON.stringify(x);
@@ -703,12 +842,14 @@ function chooseForm(d,q='',o={},r=''){
   return candidates.find(f=>f.g===q&&f.r===r)||candidates.find(f=>f.g===q)||candidates.find(f=>f.r===r)||candidates[0]||d.forms[0];
 }
 function result(d,q='',o={},x=null){
+  if(st.page==='compare'&&d.kind==='w')return sharedWord(d,{g:q},'result ');
   const l=st.lang||user.order[0],ch=d.kind==='c';
   const f=ch?chooseForm(d,x?.[1]||q,o,x?.[2]||({j:'j',k:'k',v:'v'}[st.lang]||'')):null;
   const item=!ch&&(d.items.find(i=>i.lang===st.lang)||d.items.find(i=>i.text.split('/').includes(q)||q&&strip(i.reading)===strip(q))||d.items.find(i=>i.lang===l)||d.items[0]);
   const title=ch?han(f.g,f.r):'<span class="han" lang="'+tags[item.lang]+'">'+esc(item.text.split('/').find(t=>t===q)||item.text.split('/')[0])+'</span>';
   const reading=ch?(d.read['zjkv'.indexOf(l)]||d.read.find(Boolean)||code(f.g)).split(' ')[0]:item.reading||d.base;
-  return btn('open', '<span class="sample '+(ch?'':'word')+'">'+title+'</span><span class="resultText"><strong>'+esc(item?.gloss||d.ru||d.en||'Нет данных')+'</strong><small>'+esc(user.readings?reading:ch?code(f.g):langs[item.lang])+'</small></span>'+icon('right'),pack(ref(d,f)),'result');
+  const label=ch?'':(d.items.length>1?' · '+d.items.map(i=>shortLang[i.lang]).join(' / '):' · '+shortLang[item.lang]);
+  return btn('open', '<span class="sample '+(ch?'':'word')+'">'+title+'</span><span class="resultText"><strong>'+esc(gloss(item||d,d))+'</strong><small>'+esc((user.readings?reading:ch?code(f.g):langs[item.lang])+label)+'</small></span>'+icon('right'),pack(ref(d,f)),'result');
 }
 function hero(){
   const f=day.forms[0];
@@ -730,6 +871,7 @@ async function results(){
     $('#results').innerHTML='<div class="homegrid"><div>'+hero()+section('Попробуйте найти','<div class="wrap">'+['學','学生','がくせい','학생','học sinh','水','U+5B78'].map(q=>chip('try',q,q)).join('')+'</div>')+'</div><div>'+recent+section('Популярные запросы',popular.map(d=>result(d)).join(''))+'</div></div>';
     return;
   }
+  if(desktop)$('#results').innerHTML='<p role="status">Поиск…</p>';
   let list=st.q&&!q?[]:await find({...o,q,lang:st.lang,kind:cmp?'w':o.kind,min:cmp?st.min||2:0,limit:limit+1});
   if(id!==tick)return;
   if(isHan(q)&&active)list=list.filter(d=>!d.forms||d.forms.some(f=>f.g===q&&matches(f,o)));
@@ -753,7 +895,7 @@ async function catalog(){
   let facets;
   if(local){
     const all=initialData.flatMap(d=>d.forms||[]);
-    facets=[...new Set(all.flatMap(f=>tab==='rad'?f.keys.map(k=>k[0]):tab==='n'?[f.n]:[...f.parts]))];
+    facets=[...new Set([...all.flatMap(f=>tab==='rad'?f.keys.map(k=>k[0]):tab==='n'?[f.n]:[...f.parts]),...(installed?.[tab]||[])])];
   }else facets=await native('facets',{tab});
   if(id!==tick)return;
   const rank=g=>radicals.indexOf(g)<0?250:radicals.indexOf(g);
@@ -764,15 +906,28 @@ function sources(d){
   return section('Источник статьи','<p>'+esc(d.source)+'</p><p>'+esc(d.license||'Авторская учебная подборка. Данные неполные и требуют словарной сверки.')+'</p>'+(d.forms?.some(f=>f.g==='竜')?'<p>Дополнительная классификация 竜 по ключу 立 — 漢典, раздел 康熙字典.</p>':'')+(d.forms?.some(f=>f.g==='𡨸')?'<p>Chunom.org · U+21A38, ⿰宁字.</p>':''));
 }
 function word(d){
-  const status=user.votes[d.id]||d.status;
+  const status=user.votes[d.id]||d.status, single=d.items.length===1;
   const rows=[...user.order].map(l=>{
     const item=d.items.find(i=>i.lang===l);
-    if(!item)return '<div class="info"><span>'+langs[l]+'</span>Нет данных</div>';
-    return '<div class="language"><small>'+langs[l]+'</small><div class="han" lang="'+tags[l]+'">'+esc(item.text.replaceAll('/',' / '))+'</div>'+(user.readings&&item.reading?'<div class="pron">'+esc(item.reading)+'</div>':'')+'<div>'+esc(item.gloss||d.ru||d.en)+'</div>'+(item.source?'<small>'+esc(item.source)+' · '+esc(item.license)+'</small>':'')+'</div>';
+    if(!item)return single?'':'<div class="info"><span>'+langs[l]+'</span>Нет данных</div>';
+    const spelling=esc(item.text.replaceAll('/',' / '));
+    const hanForms=item.han&&item.han!==item.text?' ('+esc(item.han.split('/').join(' / '))+')':'';
+    const read=l==='z'?pronunciation(item):item.reading;
+    const source=item.source&&!single?'<small>'+esc(item.source)+'</small>':'';
+    const link=item.uid&&!single?btn('open','Открыть статью',pack([item.uid,'','']),'action'):'';
+    const refs=l==='j'?jitenWord(item.text):'';
+    const mark=item.machine&&user.meaningLang==='ru'&&!single?' · машинный перевод':'';
+    return '<div class="language"><small>'+langs[l]+mark+'</small><div class="han" lang="'+tags[l]+'">'+spelling+hanForms+'</div>'+
+      (user.readings&&read?'<div class="pron">'+esc(read)+'</div>':'')+'<div class="meaning">'+esc(gloss(item,d))+'</div>'+original(item)+source+link+refs+'</div>';
   }).join('');
-  const spellings=new Set([d.base,...d.items.flatMap(i=>i.text.split('/'))]);
+  const spellings=new Set([d.base,...d.items.flatMap(i=>[...i.text.split('/'),...(i.han||'').split('/')])]);
   const parts=[...spellings].filter(w=>[...w].some(isHan)).map(w=>'<div class="wrap">'+[...w].map(g=>isHan(g)?btn('glyph',han(g),g,'tile'):esc(g)).join('')+'</div>').join('');
-  return '<div><div class="wordTitle"><div class="han">'+esc(d.base)+'</div><h1>'+esc(d.ru||d.en||'Сопоставление по написанию')+'</h1><small>'+esc([d.pos,d.en!==d.ru&&d.en].filter(Boolean).join(' · '))+'</small></div>'+(parts?section('Разбор слова',parts):'')+section('Соответствие','<b class="badge '+esc(status)+'">'+esc(status==='confirmed'?'Ложные друзья · подтверждено':names[status]||names.unknown)+'</b><p>'+esc(d.note)+'</p>'+(d.status==='false'?btn('confirm',user.votes[d.id]?'Снять подтверждение':'Подтвердить различие','','secondary'):'') )+'</div><div>'+section('Сравнение языков',rows)+(d.example?section('Пример','<p>'+esc(d.example)+'</p>'):'')+sources(d)+'</div>';
+  const heading=d.ru||d.en||d.zh?gloss(d).split('\n')[0]:single?langs[d.items[0].lang]:'Сопоставление по написанию';
+  const meaning=heading.length>150?heading.slice(0,147)+'…':heading;
+  const comparison=single?'':section('Соответствие','<b class="badge '+esc(status)+'">'+esc(status==='confirmed'?'Ложные друзья · подтверждено':names[status]||names.unknown)+'</b><p>'+esc(d.note)+'</p>'+(d.status==='false'?btn('confirm',user.votes[d.id]?'Снять подтверждение':'Подтвердить различие','','secondary'):''));
+  return '<div><div class="wordTitle"><div class="han">'+esc(d.base)+'</div><h1>'+esc(meaning)+'</h1><small>'+esc(d.pos)+'</small>'+languageSwitch(d)+'</div>'+
+    (parts?section('Разбор слова',parts):'')+comparison+'</div><div>'+section(single?'Словарная статья':'Сравнение языков',rows)+
+    (d.example?section('Примеры','<p class="meaning">'+esc(d.example)+'</p>'):'')+sources(d)+'</div>';
 }
 async function detail(){
   const id=++tick,x=st.x,d=await get(x[0]);
@@ -787,6 +942,17 @@ async function detail(){
     await relatedWords(d,f,id);
   }else{
     main.innerHTML='<div class="detailgrid">'+word(d)+'</div>'+section('Моя заметка','<p class="note">'+esc(user.notes[key(x)]||'')+'</p>'+btn('note',icon('pen')+'Заметка и коллекции','','secondary'));
+  }
+  if(desktop&&current===d&&user.meaningLang==='ru'&&[d,...d.items||[]].some(i=>i.en&&!i.ru)){
+    try{
+      const translated=await request('translate',{id:d.id});
+      if(current!==d||st.page!=='detail'||user.meaningLang!=='ru'||st.x[0]!==d.id)return;
+      current=translated;
+      if(f)$('.senses').outerHTML=senses(translated,f);
+      else $('.detailgrid').innerHTML=word(translated);
+    }catch{
+      if(st.page==='detail'&&current===d&&$('.translation small'))$('.translation small').textContent='Перевод недоступен. Показан оригинал.';
+    }
   }
 }
 function strokes(){
@@ -827,8 +993,14 @@ function note(){
 function settings(){
   const toggle=(k,t)=>'<label class="info">'+t+'<input data-pref="'+k+'" type="checkbox" '+(user[k]?'checked':'')+'></label>';
   const size=(k,t)=>'<label class="info">'+t+'<select data-pref="'+k+'">'+options(Object.fromEntries([85,100,110,120,130].map(n=>[n,n+'%'])),String(user[k]))+'</select></label>';
-  const count=local?initialData.length:window.recordCount;
+  const count=local?(initialData.length+(installed?.count||0)).toLocaleString('ru-RU'):window.recordCount;
   main.innerHTML='<h1>Настройки</h1><div class="detailgrid"><div>'+section('Оформление',themeChoices()+toggle('decor','Декоративные элементы')+size('size','Размер текста')+size('scale','Размер иероглифов'))+'</div><div>'+section('Языки',toggle('readings','Показывать чтения')+'<p>Нажмите на язык, чтобы переместить его вверх.</p>'+[...user.order].map((l,i)=>btn('order',(i+1)+'　'+langs[l]+' ↑',l,'order')).join(''))+section('Словари','<b>'+count+' статей · офлайн</b><p>Базовая подборка 四语. Неполные сведения о чтениях, переводах и региональных формах. Глифы зависят от шрифтов устройства.</p>'+btn('sources','Источники и лицензии','','secondary'))+'</div></div>';
+  $('[data-pref="readings"]').closest('label').insertAdjacentHTML('beforebegin',
+    '<div class="info">Язык толкований<div class="segmented">'+choices({ru:'Русский',en:'English'},'meaningLang',user.meaningLang)+'</div></div>');
+  if(installed){
+    const stats=$('[data-a="sources"]').closest('section').querySelector('p');
+    stats.textContent='БКРС, НЯРС, Kaikki и Unihan. '+installed.shared.toLocaleString('ru-RU')+' сопоставлений по написанию. Английские значения переводятся на этом компьютере при открытии статьи.';
+  }
 }
 async function render(){
   tick++;style();chrome();
@@ -866,6 +1038,7 @@ async function action(a,v){
       break;
     }
     case 'showReadings':user.readings=true;save();render();break;
+    case 'meaningLang':user.meaningLang=v;save();await render();break;
     case 'glyph':{
       const d=(await find({q:v,kind:'c'})).filter(d=>d.forms.some(f=>f.g===v));
       if(d.length>1)go({page:'home',q:v,filters:{kind:'c'}});
@@ -898,6 +1071,7 @@ async function action(a,v){
     case 'strokes':strokes();break;
     case 'sources':{
       const all=local?[...new Set(initialData.map(d=>d.source+' · '+(d.license||'встроенные примеры')))]:await native('sources');
+      if(installed)all.push(...installed.sources,'Машинный перевод · Argos Translate EN → RU 1.9.','Jiten Online · внешний справочник по японским иероглифам и словам.');
       popup('Источники и лицензии',all.map(t=>'<p>'+esc(t)+'</p>').join('')+'<p>Справочная сверка отдельных знаков — Kanjipedia, 漢典, Chunom.org. Схемы черт нарисованы для проекта.</p>');break;
     }
   }
@@ -945,7 +1119,10 @@ document.addEventListener('submit',e=>{
   modal.close();render();
 });
 async function start(){
-  if(local&&/^https?:$/.test(location.protocol)){
+  if(desktop){
+    installed=await request('info');
+    setInterval(()=>fetch('/status').catch(()=>{}),60000);
+  }else if(local&&/^https?:$/.test(location.protocol)){
     for(const [rel,href] of [['manifest','./manifest.webmanifest'],['icon','./icon.svg']]){
       document.head.append(Object.assign(document.createElement('link'),{rel,href}));
     }

@@ -216,6 +216,7 @@ def render(records):
     page = (WEB/'index.html').read_text(encoding='utf8')
     for key, name in [('STYLE','style.css'),('SCRIPT','app.js'),('FOLIO_SCRIPT','folio.js'),('FOLIO_STYLE','folio.css'),('ART','landscape.svg'),('MOTIFS','motifs.svg')]:
         page = page.replace('@@'+key+'@@',(WEB/name).read_text(encoding='utf8'))
+    page = page.replace('@@READINGS@@',(WEB/'readings.js').read_text(encoding='utf8'))
     page = page.replace('@@RADICALS@@', RADICALS)
     (ASSETS/'view.html').write_text(page.replace('@@DB@@','null'),encoding='utf8')
     data = compact(records).replace('<',r'\u003c')

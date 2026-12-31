@@ -14,13 +14,16 @@ FILES = {'/': ('Siyu.html','text/html; charset=utf-8'),
 
 
 class Page(BaseHTTPRequestHandler):
+    def content(self, name):
+        return (ROOT / name).read_bytes()
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path not in FILES:
             self.send_error(404)
             return
         name, mime = FILES[path]
-        body = (ROOT / name).read_bytes()
+        body = self.content(name)
         self.send_response(200)
         self.send_header('Content-Type',mime)
         self.send_header('Content-Length',str(len(body)))

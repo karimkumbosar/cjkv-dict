@@ -76,7 +76,8 @@ def kanjidic(stream, radicals):
 
 def unihan(path,radicals):
     fields = {'kMandarin','kJapaneseOn','kJapaneseKun','kHangul','kKorean','kVietnamese',
-              'kDefinition','kTotalStrokes','kRSUnicode','kSimplifiedVariant','kTraditionalVariant'}
+              'kDefinition','kTotalStrokes','kRSUnicode','kSimplifiedVariant','kTraditionalVariant',
+              'kJapanese','kJapaneseNewVariant','kJapaneseOldVariant'}
     data=defaultdict(dict)
     with zipfile.ZipFile(path) as z:
         for name in z.namelist():
@@ -101,12 +102,13 @@ def unihan(path,radicals):
         return dict(g=g,r=region,keys=keys,n=count,parts='')
     for g, row in data.items():
         pairs=[]
-        for prop,source,target in [('kTraditionalVariant','c','t'),('kSimplifiedVariant','t','c')]:
+        for prop,source,target in [('kTraditionalVariant','c','t'),('kSimplifiedVariant','t','c'),
+                                   ('kJapaneseOldVariant','j','o'),('kJapaneseNewVariant','o','j')]:
             for token in re.findall(r'U\+([A-F0-9]+)',row.get(prop,'')):
                 pairs.extend([(g,source),(chr(int(token,16)),target)])
         forms=[make_form(a,b) for a,b in dict.fromkeys(pairs or [(g,'u')])]
         get=lambda k:row.get(k,'')
-        readings=[get('kMandarin'),(get('kJapaneseOn')+' '+get('kJapaneseKun')).strip(),
+        readings=[get('kMandarin'),get('kJapanese') or (get('kJapaneseOn')+' '+get('kJapaneseKun')).strip(),
                   ' '.join(x.split(':')[0] for x in get('kHangul').split()) or get('kKorean'),get('kVietnamese')]
         yield dict(id='c:unihan:'+g,kind='c',en=get('kDefinition'),ru='',forms=forms,paths={},read=readings,
                    head=g)

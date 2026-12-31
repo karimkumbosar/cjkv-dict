@@ -52,7 +52,19 @@ window.receive=(uid,value,error)=>{
   pending.delete(uid); if(error)p.reject(Error(error));else p.resolve(value);
 };
 const local=initialData&&new Map(initialData.map(d=>[d.id,d]));
-const get=async id=>id.startsWith('u:')?unknown(id.slice(2)):local?local.get(id):native('get',{id});
+const desktop=document.documentElement.dataset.desktop==='true';
+let installed;
+async function request(action,args={}){
+  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...args,action})});
+  if(!res.ok)throw Error('Siyu '+action+': '+res.status);
+  return res.json();
+}
+async function get(id){
+  if(id.startsWith('u:'))return unknown(id.slice(2));
+  if(!local)return native('get',{id});
+  if(local.has(id)||!desktop)return local.get(id);
+  return request('get',{id});
+}
 function unknown(g){
   return {id:'u:'+g,kind:'c',ru:'Нет данных',en:'',read:['','','',''],forms:[{g,r:'u',keys:[],n:0,parts:''}],source:'Unicode · код символа',paths:{}};
 }
@@ -70,9 +82,17 @@ async function find(o={}){
     const rank=term?(Object.hasOwn(d.terms,term)?d.terms[term]:null)??(Object.keys(d.terms).some(k=>k.startsWith(term))?4:9):0;
     if(rank<9)result.push({d,rank});
   }
+  if(desktop){
+    const external=await request('find',{q,lang,kind,rad,n,part,region,member,min,limit});
+    for(const d of external){
+      const curated=d.id.startsWith('w:shared:')&&local.get('w:'+d.base);
+      if(curated&&[...d.langs].every(l=>curated.langs.includes(l))&&result.some(x=>x.d===curated))continue;
+      result.push({d,rank:d.rank});
+    }
+  }
   return result.sort((a,b)=>a.rank-b.rank).slice(0,limit).map(x=>x.d);
 }
-let user={theme:'light',dark:false,size:100,scale:100,decor:true,history:[],stars:[],notes:{},groups:{},votes:{},order:'zjkv',readings:true};
+let user={theme:'light',dark:false,size:100,scale:100,decor:true,history:[],stars:[],notes:{},groups:{},votes:{},order:'zjkv',readings:true,meaningLang:'ru'};
 let st={page:'home',q:'',lang:'',filters:{}},stack=[], current, day, playTimer, tick=0, toastTimer;
 const ref=(d,f)=>[d.id,f?.g||'',f?.r||''];
 const pack=x=>JSON.stringify(x);
@@ -127,12 +147,14 @@ function chooseForm(d,q='',o={},r=''){
   return candidates.find(f=>f.g===q&&f.r===r)||candidates.find(f=>f.g===q)||candidates.find(f=>f.r===r)||candidates[0]||d.forms[0];
 }
 function result(d,q='',o={},x=null){
+  if(st.page==='compare'&&d.kind==='w')return sharedWord(d,{g:q},'result ');
   const l=st.lang||user.order[0],ch=d.kind==='c';
   const f=ch?chooseForm(d,x?.[1]||q,o,x?.[2]||({j:'j',k:'k',v:'v'}[st.lang]||'')):null;
   const item=!ch&&(d.items.find(i=>i.lang===st.lang)||d.items.find(i=>i.text.split('/').includes(q)||q&&strip(i.reading)===strip(q))||d.items.find(i=>i.lang===l)||d.items[0]);
   const title=ch?han(f.g,f.r):'<span class="han" lang="'+tags[item.lang]+'">'+esc(item.text.split('/').find(t=>t===q)||item.text.split('/')[0])+'</span>';
   const reading=ch?(d.read['zjkv'.indexOf(l)]||d.read.find(Boolean)||code(f.g)).split(' ')[0]:item.reading||d.base;
-  return btn('open', '<span class="sample '+(ch?'':'word')+'">'+title+'</span><span class="resultText"><strong>'+esc(item?.gloss||d.ru||d.en||'Нет данных')+'</strong><small>'+esc(user.readings?reading:ch?code(f.g):langs[item.lang])+'</small></span>'+icon('right'),pack(ref(d,f)),'result');
+  const label=ch?'':(d.items.length>1?' · '+d.items.map(i=>shortLang[i.lang]).join(' / '):' · '+shortLang[item.lang]);
+  return btn('open', '<span class="sample '+(ch?'':'word')+'">'+title+'</span><span class="resultText"><strong>'+esc(gloss(item||d,d))+'</strong><small>'+esc((user.readings?reading:ch?code(f.g):langs[item.lang])+label)+'</small></span>'+icon('right'),pack(ref(d,f)),'result');
 }
 function hero(){
   const f=day.forms[0];
@@ -154,6 +176,7 @@ async function results(){
     $('#results').innerHTML='<div class="homegrid"><div>'+hero()+section('Попробуйте найти','<div class="wrap">'+['學','学生','がくせい','학생','học sinh','水','U+5B78'].map(q=>chip('try',q,q)).join('')+'</div>')+'</div><div>'+recent+section('Популярные запросы',popular.map(d=>result(d)).join(''))+'</div></div>';
     return;
   }
+  if(desktop)$('#results').innerHTML='<p role="status">Поиск…</p>';
   let list=st.q&&!q?[]:await find({...o,q,lang:st.lang,kind:cmp?'w':o.kind,min:cmp?st.min||2:0,limit:limit+1});
   if(id!==tick)return;
   if(isHan(q)&&active)list=list.filter(d=>!d.forms||d.forms.some(f=>f.g===q&&matches(f,o)));
@@ -177,7 +200,7 @@ async function catalog(){
   let facets;
   if(local){
     const all=initialData.flatMap(d=>d.forms||[]);
-    facets=[...new Set(all.flatMap(f=>tab==='rad'?f.keys.map(k=>k[0]):tab==='n'?[f.n]:[...f.parts]))];
+    facets=[...new Set([...all.flatMap(f=>tab==='rad'?f.keys.map(k=>k[0]):tab==='n'?[f.n]:[...f.parts]),...(installed?.[tab]||[])])];
   }else facets=await native('facets',{tab});
   if(id!==tick)return;
   const rank=g=>radicals.indexOf(g)<0?250:radicals.indexOf(g);
@@ -188,15 +211,28 @@ function sources(d){
   return section('Источник статьи','<p>'+esc(d.source)+'</p><p>'+esc(d.license||'Авторская учебная подборка. Данные неполные и требуют словарной сверки.')+'</p>'+(d.forms?.some(f=>f.g==='竜')?'<p>Дополнительная классификация 竜 по ключу 立 — 漢典, раздел 康熙字典.</p>':'')+(d.forms?.some(f=>f.g==='𡨸')?'<p>Chunom.org · U+21A38, ⿰宁字.</p>':''));
 }
 function word(d){
-  const status=user.votes[d.id]||d.status;
+  const status=user.votes[d.id]||d.status, single=d.items.length===1;
   const rows=[...user.order].map(l=>{
     const item=d.items.find(i=>i.lang===l);
-    if(!item)return '<div class="info"><span>'+langs[l]+'</span>Нет данных</div>';
-    return '<div class="language"><small>'+langs[l]+'</small><div class="han" lang="'+tags[l]+'">'+esc(item.text.replaceAll('/',' / '))+'</div>'+(user.readings&&item.reading?'<div class="pron">'+esc(item.reading)+'</div>':'')+'<div>'+esc(item.gloss||d.ru||d.en)+'</div>'+(item.source?'<small>'+esc(item.source)+' · '+esc(item.license)+'</small>':'')+'</div>';
+    if(!item)return single?'':'<div class="info"><span>'+langs[l]+'</span>Нет данных</div>';
+    const spelling=esc(item.text.replaceAll('/',' / '));
+    const hanForms=item.han&&item.han!==item.text?' ('+esc(item.han.split('/').join(' / '))+')':'';
+    const read=l==='z'?pronunciation(item):item.reading;
+    const source=item.source&&!single?'<small>'+esc(item.source)+'</small>':'';
+    const link=item.uid&&!single?btn('open','Открыть статью',pack([item.uid,'','']),'action'):'';
+    const refs=l==='j'?jitenWord(item.text):'';
+    const mark=item.machine&&user.meaningLang==='ru'&&!single?' · машинный перевод':'';
+    return '<div class="language"><small>'+langs[l]+mark+'</small><div class="han" lang="'+tags[l]+'">'+spelling+hanForms+'</div>'+
+      (user.readings&&read?'<div class="pron">'+esc(read)+'</div>':'')+'<div class="meaning">'+esc(gloss(item,d))+'</div>'+original(item)+source+link+refs+'</div>';
   }).join('');
-  const spellings=new Set([d.base,...d.items.flatMap(i=>i.text.split('/'))]);
+  const spellings=new Set([d.base,...d.items.flatMap(i=>[...i.text.split('/'),...(i.han||'').split('/')])]);
   const parts=[...spellings].filter(w=>[...w].some(isHan)).map(w=>'<div class="wrap">'+[...w].map(g=>isHan(g)?btn('glyph',han(g),g,'tile'):esc(g)).join('')+'</div>').join('');
-  return '<div><div class="wordTitle"><div class="han">'+esc(d.base)+'</div><h1>'+esc(d.ru||d.en||'Сопоставление по написанию')+'</h1><small>'+esc([d.pos,d.en!==d.ru&&d.en].filter(Boolean).join(' · '))+'</small></div>'+(parts?section('Разбор слова',parts):'')+section('Соответствие','<b class="badge '+esc(status)+'">'+esc(status==='confirmed'?'Ложные друзья · подтверждено':names[status]||names.unknown)+'</b><p>'+esc(d.note)+'</p>'+(d.status==='false'?btn('confirm',user.votes[d.id]?'Снять подтверждение':'Подтвердить различие','','secondary'):'') )+'</div><div>'+section('Сравнение языков',rows)+(d.example?section('Пример','<p>'+esc(d.example)+'</p>'):'')+sources(d)+'</div>';
+  const heading=d.ru||d.en||d.zh?gloss(d).split('\n')[0]:single?langs[d.items[0].lang]:'Сопоставление по написанию';
+  const meaning=heading.length>150?heading.slice(0,147)+'…':heading;
+  const comparison=single?'':section('Соответствие','<b class="badge '+esc(status)+'">'+esc(status==='confirmed'?'Ложные друзья · подтверждено':names[status]||names.unknown)+'</b><p>'+esc(d.note)+'</p>'+(d.status==='false'?btn('confirm',user.votes[d.id]?'Снять подтверждение':'Подтвердить различие','','secondary'):''));
+  return '<div><div class="wordTitle"><div class="han">'+esc(d.base)+'</div><h1>'+esc(meaning)+'</h1><small>'+esc(d.pos)+'</small>'+languageSwitch(d)+'</div>'+
+    (parts?section('Разбор слова',parts):'')+comparison+'</div><div>'+section(single?'Словарная статья':'Сравнение языков',rows)+
+    (d.example?section('Примеры','<p class="meaning">'+esc(d.example)+'</p>'):'')+sources(d)+'</div>';
 }
 async function detail(){
   const id=++tick,x=st.x,d=await get(x[0]);
@@ -211,6 +247,17 @@ async function detail(){
     await relatedWords(d,f,id);
   }else{
     main.innerHTML='<div class="detailgrid">'+word(d)+'</div>'+section('Моя заметка','<p class="note">'+esc(user.notes[key(x)]||'')+'</p>'+btn('note',icon('pen')+'Заметка и коллекции','','secondary'));
+  }
+  if(desktop&&current===d&&user.meaningLang==='ru'&&[d,...d.items||[]].some(i=>i.en&&!i.ru)){
+    try{
+      const translated=await request('translate',{id:d.id});
+      if(current!==d||st.page!=='detail'||user.meaningLang!=='ru'||st.x[0]!==d.id)return;
+      current=translated;
+      if(f)$('.senses').outerHTML=senses(translated,f);
+      else $('.detailgrid').innerHTML=word(translated);
+    }catch{
+      if(st.page==='detail'&&current===d&&$('.translation small'))$('.translation small').textContent='Перевод недоступен. Показан оригинал.';
+    }
   }
 }
 function strokes(){
@@ -251,8 +298,14 @@ function note(){
 function settings(){
   const toggle=(k,t)=>'<label class="info">'+t+'<input data-pref="'+k+'" type="checkbox" '+(user[k]?'checked':'')+'></label>';
   const size=(k,t)=>'<label class="info">'+t+'<select data-pref="'+k+'">'+options(Object.fromEntries([85,100,110,120,130].map(n=>[n,n+'%'])),String(user[k]))+'</select></label>';
-  const count=local?initialData.length:window.recordCount;
+  const count=local?(initialData.length+(installed?.count||0)).toLocaleString('ru-RU'):window.recordCount;
   main.innerHTML='<h1>Настройки</h1><div class="detailgrid"><div>'+section('Оформление',themeChoices()+toggle('decor','Декоративные элементы')+size('size','Размер текста')+size('scale','Размер иероглифов'))+'</div><div>'+section('Языки',toggle('readings','Показывать чтения')+'<p>Нажмите на язык, чтобы переместить его вверх.</p>'+[...user.order].map((l,i)=>btn('order',(i+1)+'　'+langs[l]+' ↑',l,'order')).join(''))+section('Словари','<b>'+count+' статей · офлайн</b><p>Базовая подборка 四语. Неполные сведения о чтениях, переводах и региональных формах. Глифы зависят от шрифтов устройства.</p>'+btn('sources','Источники и лицензии','','secondary'))+'</div></div>';
+  $('[data-pref="readings"]').closest('label').insertAdjacentHTML('beforebegin',
+    '<div class="info">Язык толкований<div class="segmented">'+choices({ru:'Русский',en:'English'},'meaningLang',user.meaningLang)+'</div></div>');
+  if(installed){
+    const stats=$('[data-a="sources"]').closest('section').querySelector('p');
+    stats.textContent='БКРС, НЯРС, Kaikki и Unihan. '+installed.shared.toLocaleString('ru-RU')+' сопоставлений по написанию. Английские значения переводятся на этом компьютере при открытии статьи.';
+  }
 }
 async function render(){
   tick++;style();chrome();
@@ -290,6 +343,7 @@ async function action(a,v){
       break;
     }
     case 'showReadings':user.readings=true;save();render();break;
+    case 'meaningLang':user.meaningLang=v;save();await render();break;
     case 'glyph':{
       const d=(await find({q:v,kind:'c'})).filter(d=>d.forms.some(f=>f.g===v));
       if(d.length>1)go({page:'home',q:v,filters:{kind:'c'}});
@@ -322,6 +376,7 @@ async function action(a,v){
     case 'strokes':strokes();break;
     case 'sources':{
       const all=local?[...new Set(initialData.map(d=>d.source+' · '+(d.license||'встроенные примеры')))]:await native('sources');
+      if(installed)all.push(...installed.sources,'Машинный перевод · Argos Translate EN → RU 1.9.','Jiten Online · внешний справочник по японским иероглифам и словам.');
       popup('Источники и лицензии',all.map(t=>'<p>'+esc(t)+'</p>').join('')+'<p>Справочная сверка отдельных знаков — Kanjipedia, 漢典, Chunom.org. Схемы черт нарисованы для проекта.</p>');break;
     }
   }
@@ -369,7 +424,10 @@ document.addEventListener('submit',e=>{
   modal.close();render();
 });
 async function start(){
-  if(local&&/^https?:$/.test(location.protocol)){
+  if(desktop){
+    installed=await request('info');
+    setInterval(()=>fetch('/status').catch(()=>{}),60000);
+  }else if(local&&/^https?:$/.test(location.protocol)){
     for(const [rel,href] of [['manifest','./manifest.webmanifest'],['icon','./icon.svg']]){
       document.head.append(Object.assign(document.createElement('link'),{rel,href}));
     }

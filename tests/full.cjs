@@ -1,0 +1,97 @@
+// Optional desktop smoke test. Requires the private index and the EN→RU model.
+const {chromium}=require('playwright');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const assert=require('node:assert/strict');
+
+(async()=>{
+  const server=spawn(process.env.PYTHON||'python',['-m','tools.desktop','--port','0'],{stdio:['ignore','pipe','inherit']});
+  let b;
+  try{
+    const url=(await once(server.stdout,'data'))[0].toString().trim();
+    assert.equal((await fetch(url+'data/raw/siyu.db')).status,404);
+    assert.equal((await fetch(url+'api',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:'{"action":"info"}'})).status,403);
+    b=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
+    const p=await b.newPage({viewport:{width:1366,height:900}});
+    p.setDefaultTimeout(15000);
+    const errors=[];
+    p.on('pageerror',err=>errors.push(String(err)));
+    p.on('request',req=>{if(!req.url().startsWith(url))errors.push(req.url())});
+    p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status())});
+    const click=(a,v)=>p.locator('[data-a="'+a+'"]'+(v?'[data-v="'+v+'"]':'')+':visible').first().click();
+    const text=sel=>p.locator(sel).first().innerText();
+    const width=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow');
+    async function search(q,lang=''){
+      await click('page','home');
+      if(lang)await click('lang',lang);
+      await p.fill('#q',q);
+      await p.locator('#results .result').first().click();
+      await p.locator('.wordTitle,.big').first().waitFor();
+    }
+    await p.goto(url);
+    await p.waitForSelector('.hero');
+    await click('page','settings');
+    assert.match(await text('main'),/БКРС, НЯРС/);
+    await click('meaningLang','en');
+    await search('도서관','k');
+    assert.match(await text('.meaning'),/library/);
+    await click('meaningLang','ru');
+    await p.waitForSelector('.original');
+    assert.match(await text('.meaning'),/библиотек/i);
+    assert.match(await text('.original'),/library/);
+    await click('star');
+    await p.reload();
+    await click('favorites');
+    await click('open');
+    await p.waitForSelector('.original');
+    assert.match(await text('.meaning'),/библиотек/i);
+    await search('thu vien','v');
+    await p.waitForSelector('.original');
+    assert.match(await text('.original'),/library/);
+    await search('tushuguan','z');
+    assert.match(await text('.meaning'),/библиотека/);
+    assert.match(await text('.pron'),/ㄊㄨˊ ㄕㄨ ㄍㄨㄢˇ/);
+    await search('としょかん','j');
+    assert.match(await text('.meaning'),/библиотека/);
+    assert.match(await text('.pron'),/としょかん/);
+    assert.equal(await p.locator('.sourceLink').first().getAttribute('href'),'https://jitenon.com/search/['+encodeURIComponent('図書館')+']%20%23words');
+    await search('桜');
+    assert.equal(await text('.big'),'桜');
+    assert.match(await text('.variant'),/桜.*|Синдзитай/s);
+    assert.match(await text('.variant'),/Синдзитай/);
+    assert.match(await p.locator('.sourceLink').first().getAttribute('href'),/jitenon\.com\/kanji\/%E6%A1%9C/);
+    await search('學');
+    await click('wordMode','common');
+    const card=p.locator('.commonWord').filter({hasText:'học sinh'}).first();
+    await card.waitFor();
+    const readings=await card.innerText();
+    assert.match(readings,/學生/);
+    assert.match(readings,/学生/);
+    assert.match(readings,/ㄒㄩㄝˊ/);
+    assert.match(readings,/がくせい/);
+    assert.match(readings,/학생/);
+    assert.equal(await card.locator('.flag').count(),4);
+    for(const w of [360,960,1366]){
+      await p.setViewportSize({width:w,height:820});
+      await width();
+    }
+    await click('page','compare');
+    await click('min','4');
+    await p.fill('#q','銀行');
+    await p.locator('.result').first().click();
+    await p.waitForSelector('.wordTitle');
+    assert.equal(await p.locator('.language').count(),4);
+    assert.match(await text('main'),/ngân hàng/);
+    assert.match(await text('main'),/은행/);
+    await p.waitForSelector('.original');
+    await search('鯨');
+    assert.equal(await text('.big'),'鯨');
+    await p.locator('.senses .original').waitFor();
+    assert.match(await text('.senses'),/whale/i);
+    await click('page','catalog');
+    await p.locator('#catalog .tile').first().waitFor();
+    assert.ok(await p.locator('#catalog .tile').count()>=214);
+    assert.deepEqual(errors,[]);
+    console.log('Full desktop integration passed: local API, four sources, search, shared forms, language switch, cached translation, bookmarks, and Unihan.');
+  }finally{if(b)await b.close();server.kill()}
+})().catch(err=>{console.error(err);process.exitCode=1});

@@ -38,7 +38,8 @@ function readingRows(d){
   }).join('');
 }
 function information(d,f){
-  const variants=d.forms.map((a,i)=>{
+  const priority=a=>({j:0,o:1,c:2,t:3,h:4,k:5,v:6,n:7}[a.r]??8);
+  const variants=d.forms.map((a,i)=>({a,i})).sort((x,y)=>priority(x.a)-priority(y.a)).map(({a,i})=>{
     const label=regions[a.r];
     return btn('form',han(a.g,a.r)+'<span><b>'+label[0]+'</b><small>'+formTitle(d,a)+'</small></span>'+
       '<span class="stats">'+esc(a.keys.map(k=>k[0]).join(' / ')||'—')+'<small>'+strokeCount(a.n)+'</small></span>',
@@ -51,13 +52,13 @@ function information(d,f){
   return '<aside class="facts rail" id="facts"><div class="paperPanel"><h2>'+icon('grid')+'Сведения</h2><dl>'+
     fact('Unicode','<code>'+code(f.g)+'</code>')+fact(f.keys.length>1?'Ключи':'Ключ',keys)+fact('Число черт',f.n)+
     fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>Варианты написания</h2>'+
-    variants+'</div><details class="references"><summary>Источники и этимология</summary>'+sources(d)+
+    variants+'</div>'+dictionaryLink((f.r==='o'?f:d.forms.find(x=>x.r==='j')||f).g)+'<details class="references"><summary>Источники и этимология</summary>'+sources(d)+
     '<p>Этимология — '+esc(d.etymology||'нет данных')+'</p></details></aside>';
 }
 function senses(d,f){
-  const lines=d.senses||[{meaning:d.ru||d.en||'Нет данных',examples:[]}];
+  const lines=(user.meaningLang==='en'&&d.en?null:d.senses)||[{meaning:gloss(d),examples:[]}];
   const lang=regionLanguage[f.r];
-  return '<section class="senses"><h2>Значения и примеры</h2>'+lines.map(({meaning,examples},i)=>{
+  return '<section class="senses"><h2>Значения и примеры</h2>'+languageSwitch(d)+lines.map(({meaning,examples},i)=>{
     const example=examples.find(e=>e.lang===lang&&e.forms.some(x=>x.includes(f.g)))||
       examples.find(e=>e.lang===lang)||examples.find(e=>e.forms.some(x=>x.includes(f.g)))||examples[0];
     let phrase='';
@@ -69,7 +70,7 @@ function senses(d,f){
         (lang!==example.lang?'<small>'+langs[example.lang]+'</small>':'')+'</div>';
     }
     return '<div class="sense"><span class="number">'+(i+1)+'</span><div><h3>'+esc(meaning)+'</h3>'+phrase+'</div></div>';
-  }).join('')+'</section>';
+  }).join('')+original(d)+'</section>';
 }
 function details(d,f){
   const paths=d.paths?.[f.g];
@@ -91,15 +92,20 @@ function regionWord(w,l,f){
   const title=forms.find(x=>x.includes(f.g))||forms[0];
   const wordLang=item.lang===regionLanguage[f.r]?regions[f.r][2]:tags[item.lang];
   return btn('open','<span class="lexeme" lang="'+wordLang+'">'+esc(title)+'</span><span class="definition">'+
-    esc(item.gloss||w.ru||w.en||'Нет данных')+(user.readings&&item.reading?'<small>'+esc(item.reading)+'</small>':'')+
+    esc(gloss(item,w))+(user.readings&&item.reading?'<small>'+esc(item.reading)+'</small>':'')+
     '</span>'+icon('right'),pack(ref(w)),'wordRow');
 }
-function sharedWord(w,f){
+function sharedWord(w,f,extraClass=''){
   const items=[...user.order].map(l=>w.items.find(i=>i.lang===l)).filter(Boolean);
-  return btn('open','<span><b>'+esc(w.ru||w.en||w.base)+'</b><span class="equivalents">'+items.map(i=>{
-    const forms=i.text.split('/'),label=forms.find(s=>s.includes(f.g))||forms[0];
-    return '<span lang="'+tags[i.lang]+'"><small>'+shortLang[i.lang]+'</small>'+esc(label)+'</span>';
-  }).join('')+'</span>'+icon('right'),pack(ref(w)),'wordRow commonWord');
+  const forms=[...new Set([w.base,...items.filter(i=>i.lang==='j'||i.lang==='z').flatMap(i=>i.text.split('/'))])];
+  const title=forms.find(s=>s.includes(f.g))||forms[0];
+  const other=forms.filter(s=>s!==title);
+  const heading='<b class="sharedTitle">'+esc(title)+'</b>'+(other.length?' <span class="aliases">('+esc(other.join(' / '))+')</span>':'');
+  return btn('open','<span>'+heading+'<span class="equivalents">'+items.map(i=>{
+    const reading=pronunciation(i);
+    const label=reading||(user.readings?i.text.split('/')[0]:'');
+    return '<span lang="'+tags[i.lang]+'"><small title="'+langs[i.lang]+'">'+flag(i.lang)+shortLang[i.lang]+'</small>'+esc(label)+'</span>';
+  }).join('')+'</span></span>'+icon('right'),pack(ref(w)),extraClass+'wordRow commonWord');
 }
 async function relatedWords(d,f,id){
   const shared=st.wordMode==='common',lang=st.wordLang||regionLanguage[f.r]||user.order[0];
