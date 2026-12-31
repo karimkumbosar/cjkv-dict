@@ -1,0 +1,211 @@
+/* A palette is scoped to the page or to a miniature in the selector.
+   Scene colours are separate from text colours so the artwork never inverts the UI. */
+:root,[data-theme=light]{
+  --bg:#f6f7f9;--card:#fff;--line:#e2e5e9;--text:#20252d;--sub:#626b79;
+  --a:#ac3a2a;--tint:#fcf0eb;--ink:#354a5b;--paper:#e9edf0;--sun:#d7614c;
+  --shadow:0 2px 6px #222b3505;--day:1;--night:0;color-scheme:light
+}
+[data-theme=dark]{
+  --bg:#14171c;--card:#1e222a;--line:#353c46;--text:#f2f4f8;--sub:#b1bbcb;
+  --a:#ffa58e;--tint:#432f2e;--ink:#22354b;--paper:#ced8e2;--sun:#f6bc83
+}
+[data-theme=china]{
+  --bg:#f8f1e2;--card:#fffaf0;--line:#e1cda8;--text:#352722;--sub:#755c47;
+  --a:#aa2b20;--tint:#fae3cf;--trim:#a37125;--stamp:#bd3825;
+  --paper:#f8e8c9;--ink:#163c39;--far:#b9c9b3;--mid:#7a9e8d;--near:#375f55;
+  --water:#b1c8b6;--mist:#fff4d9;--sun:#e4643f;--gold:#ffcf74;--red:#cf3721
+}
+[data-theme=china-dark]{
+  --bg:#092c2b;--card:#113b39;--line:#35605a;--text:#fff3d4;--sub:#bbd4c6;
+  --a:#ffd182;--tint:#254d44;--trim:#e9b55e;--stamp:#ee5e39;
+  --paper:#0e3637;--ink:#061d21;--far:#27605a;--mid:#337369;--near:#104441;
+  --water:#1b5554;--mist:#94ccb2;--sun:#ffdf91;--gold:#ffdc81;--red:#fa4b23
+}
+[data-theme=japan]{
+  --bg:#fcf4f4;--card:#fffdfb;--line:#e9cfd5;--text:#29283e;--sub:#705966;
+  --a:#923858;--tint:#f8e2e9;--trim:#59628a;--stamp:#b04261;--cloth:url(#jp-day);
+  --paper:#f8e6e5;--ink:#282d51;--far:#a4a9c2;--mid:#64769b;--near:#3a486f;
+  --water:#8ba3bc;--mist:#fff8ee;--sun:#e45455;--red:#c43932;--petal:#f9afbf;--bloom:#fff2ef
+}
+[data-theme=japan-dark]{
+  --bg:#211d39;--card:#302a4c;--line:#51476e;--text:#fff1f4;--sub:#cdc1dc;
+  --a:#ffaeca;--tint:#513755;--trim:#b2b1ed;--stamp:#fb829f;--cloth:url(#jp-night);
+  --paper:#2a234a;--ink:#14162f;--far:#585888;--mid:#484b7d;--near:#2a305e;
+  --water:#373863;--mist:#ffe3e5;--sun:#ffe0bb;--red:#ed6960;--petal:#f27fa9;--bloom:#ffd4e7
+}
+[data-theme=korea]{
+  --bg:#ecf5f0;--card:#fcfffb;--line:#c2dacf;--text:#153830;--sub:#446558;
+  --a:#0a6458;--tint:#d4ede4;--trim:#236d63;--windows:#ffffdf;
+  --paper:#deeee1;--ink:#163b49;--far:#74ad9e;--mid:#268579;--near:#1e5970;
+  --water:#75b9bc;--mist:#ffffdf;--sun:#d94b37;--gold:#efb842;--red:#b63429;--leaf:#128574
+}
+[data-theme=korea-dark]{
+  --bg:#102945;--card:#193756;--line:#385778;--text:#f4f6e8;--sub:#b6d2de;
+  --a:#78e6c6;--tint:#194d5c;--trim:#efbc58;--windows:#ffc26b;
+  --paper:#153457;--ink:#0b1c37;--far:#307898;--mid:#0e665f;--near:#174066;
+  --water:#195681;--mist:#b7ecdd;--sun:#fb6e3d;--gold:#ffce68;--red:#e45439;--leaf:#29b09b
+}
+[data-theme=viet-light]{
+  --bg:#fcf5e6;--card:#fffdf3;--line:#e6cfaa;--text:#492b27;--sub:#785c4d;
+  --a:#8d2741;--tint:#f7e5d6;--trim:#a46523;--birds:#50312e;
+  --paper:#f9e6bb;--ink:#50312e;--far:#d2ae76;--mid:#688e7b;--near:#275c57;
+  --water:#a3c5a9;--mist:#fff4ce;--sun:#efa641;--gold:#fac567;--red:#ac3545;
+  --petal:#e06b80;--bloom:#fff0d6;--leaf:#387a63
+}
+[data-theme=viet]{
+  --bg:#30151b;--card:#451f25;--line:#724138;--text:#fff3dc;--sub:#e2c3ad;
+  --a:#f2c573;--tint:#65342b;--trim:#daaa58;--birds:#ffce80;
+  --paper:#501b26;--ink:#290e1b;--far:#984836;--mid:#772732;--near:#471123;
+  --water:#7e2931;--mist:#ffc581;--sun:#f2a647;--gold:#ffd588;--red:#d7443d;
+  --petal:#ee716e;--bloom:#ffe0a6;--leaf:#326658
+}
+:is([data-theme=dark],[data-theme$="-dark"],[data-theme=viet]){
+  --shadow:none;--day:0;--night:1;color-scheme:dark
+}
+/* Day previews must also render correctly on a dark page. */
+.themeChoice:is([data-theme=light],[data-theme=china],[data-theme=japan],[data-theme=korea],[data-theme=viet-light]){
+  --day:1;--night:0;color-scheme:light
+}
+.dark .brand svg g{stroke:var(--bg)}
+.same,.confirmed{color:#21694d}
+.dark :is(.same,.confirmed){color:#8ed8ac}
+:root[data-theme=dark] .hero{--a:#9b3226}
+
+/* The selector uses the actual illustrations, including their night variants. */
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+dialog:has(.themes){width:min(94vw,536px);padding:20px 24px}
+.themeChoice{
+  display:flex;justify-content:start;position:relative;overflow:hidden;text-align:left;
+  min-height:70px;gap:12px;padding:0 6px 0 0;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);isolation:isolate
+}
+.themeChoice>svg:first-child{width:35%;height:100%;min-height:68px;background:var(--paper)}
+.themeChoice b{display:block;font:600 .94rem/1.3 "Segoe UI",sans-serif}
+.themeChoice small{font-size:.77rem;line-height:1.55;color:var(--sub)}
+.themeChoice>svg:last-child{margin-left:auto;width:18px;color:var(--a)}
+.themeChoice[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-2px}
+.themeChoice:hover{color:var(--text);border-color:var(--a)}
+.themeChoice:focus-visible{outline:2px dashed var(--text);outline-offset:-4px}
+@media(max-width:520px),(min-width:740px) and (max-width:930px){
+  dialog:has(.themes){padding:14px}
+  .themes{gap:7px}
+  .themeChoice{min-height:61px;gap:7px;padding-right:2px}
+  .themeChoice>svg:first-child{width:33%;min-height:59px}
+  .themeChoice b{font-size:.82rem}
+  .themeChoice small{font-size:.72rem}
+  .themeChoice>svg:last-child{position:absolute;left:2px;top:2px;background:var(--card);border-radius:50%;padding:2px}
+}
+@media(max-width:370px){
+  .themeChoice{flex-direction:column;align-items:stretch;gap:3px;padding:0 0 5px;text-align:center}
+  .themeChoice>svg:first-child{width:100%;height:40px;min-height:0}
+  .themeChoice b,.themeChoice small{font-size:.73rem;line-height:1.25}
+}
+
+/* Paper, textile repeats and local emblems. All paint is embedded for offline use. */
+.ornament,.fabric,.ribbon{display:none;pointer-events:none}
+:root[data-plain] .hero>svg,:root[data-culture] .hero>svg:not(.scene){display:none}
+:root[data-culture=china]{
+  --cloth:url(#china-cloth);--frieze:url(#china-band);--radius:5px;
+  --display:Cambria,"Songti SC",Georgia,serif;--tracking:.012em
+}
+:root[data-culture=japan]{
+  --frieze:url(#japan-band);--radius:14px;
+  --display:Georgia,"Yu Mincho",serif;--tracking:-.02em
+}
+:root[data-culture=korea]{
+  --cloth:url(#korea-cloth);--frieze:url(#korea-band);--radius:10px;
+  --display:"Trebuchet MS","Malgun Gothic",sans-serif;--tracking:-.025em
+}
+:root[data-culture=viet]{
+  --cloth:url(#viet-cloth);--frieze:url(#viet-band);--radius:19px;
+  --display:"Palatino Linotype",Palatino,Georgia,serif;--tracking:.01em
+}
+:root[data-culture]:not([data-plain]) :is(.ribbon,.fabric,.ornament){display:block}
+.fabric{
+  position:fixed;inset:0;z-index:-1;width:100%;height:100%;
+  fill:var(--cloth);opacity:.12;mask-image:linear-gradient(to right,#000,transparent max(16%,(100vw - 1000px)/2),transparent min(84%,(100vw + 1000px)/2),#000)
+}
+.ribbon{width:100%;height:12px;fill:var(--frieze);background:var(--tint)}
+[data-culture] header{background:var(--card);border-bottom:1px solid var(--line)}
+[data-culture] .brand strong{color:var(--a);font-family:KaiTi,STKaiti,"Yu Mincho",serif}
+[data-culture] .brand span{font:600 1.05rem var(--display);color:var(--text)}
+[data-culture] :is(main>h1,h2,.wordTitle h1,.daycaption){font-family:var(--display);letter-spacing:var(--tracking)}
+[data-culture] h2{display:flex;align-items:center;gap:9px;font-weight:650;line-height:1.28}
+[data-culture] .section h2{font-size:1.24rem}
+[data-culture] .paperPanel h2{font-size:1.1rem}
+[data-culture] .mark{width:25px;height:25px}
+[data-culture] .references .mark{width:19px;height:19px}
+[data-culture] :is(.search,.hero,.sample,.tile,.plate,.paperPanel,.references,.wordTitle){border-radius:var(--radius)}
+[data-culture] :is(.search,.hero,.plate,.paperPanel,.wordTitle){
+  box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 5%,transparent)
+}
+[data-culture] .chip:not(.active){border-color:color-mix(in srgb,var(--line),var(--trim) 20%)}
+[data-culture] .search:focus-within{box-shadow:0 0 0 3px var(--tint)}
+[data-culture] .hero{border:1px solid var(--line);color:var(--text)}
+[data-culture] .hero .scene{width:100%;left:0}
+[data-culture] .dayButton{
+  background:linear-gradient(90deg,var(--paper) 24%,transparent 54%);
+  color:var(--text)
+}
+[data-culture] .hero .icon{color:var(--text);background:color-mix(in srgb,var(--card) 86%,transparent)}
+[data-culture] .hero .saved{color:var(--a);background:var(--card)}
+[data-culture] .eyebrow,[data-culture] .daycaption em{color:var(--a)}
+[data-culture] .daycaption{font-size:1.12rem;max-width:72%;line-height:1.22;text-wrap:balance}
+[data-culture] .daily{text-shadow:0 0 8px var(--paper)}
+[data-culture] :is(.eyebrow,.daycaption){
+  background:color-mix(in srgb,var(--paper) 94%,transparent);border-radius:var(--radius);
+  margin:-3px -6px;padding:3px 6px;box-shadow:0 0 9px 5px var(--paper)
+}
+[data-culture] .practice{isolation:isolate}
+[data-culture] .plate .ornament{position:absolute;height:100%;width:min(27%,145px);z-index:-1}
+.plate .left{left:0;bottom:0}
+.plate .right{right:0;top:0}
+[data-culture] .wordTitle{position:relative;overflow:hidden;border:1px solid var(--line)}
+[data-culture] .wordTitle .mark{position:absolute;top:12px;right:13px;width:50px;height:50px}
+[data-culture]:not([data-plain]) .wordTitle>.han{padding-right:48px}
+[data-culture] .paperPanel :is(.action,.piece),[data-culture] .wordTitle>.han{color:var(--a)}
+[data-culture] .paperPanel .piece{background:var(--tint)}
+[data-culture] .result:hover .sample{border-color:var(--trim)}
+[data-culture] .wordRow:hover .sharedTitle{color:var(--a)}
+[data-culture] .translation .selected,[data-culture] .chip.active{color:var(--bg)}
+[data-culture] .plateLabel{letter-spacing:.018em}
+[data-culture] .details,[data-culture] .rail{top:104px}
+[data-culture] .folio :is(.variants,#readings,#words,.plate){scroll-margin-top:106px}
+[data-culture] .detailgrid>div:first-child{top:110px}
+[data-culture=china] :is(.chip,.number,.langTag,.piece,.search .icon:last-child){border-radius:4px}
+[data-culture=china] .brand rect{fill:var(--stamp);rx:4px}
+[data-culture=china] .brand svg g{stroke:#fff8df}
+[data-culture=china] .paperPanel,[data-culture=china] .plate,[data-culture=viet] .plate,[data-culture=viet] .wordTitle{
+  box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 5px var(--line)
+}
+[data-culture=japan] .sample:not(.word),[data-culture=japan] .number{border-radius:50%}
+[data-culture=japan]:not([data-plain]) .practice:after{
+  content:"";position:absolute;inset:3%;z-index:-1;border-radius:50%;
+  background:color-mix(in srgb,var(--sun) 9%,transparent)
+}
+[data-culture=korea] .paperPanel{border-top:3px solid var(--leaf)}
+[data-culture=korea] .number{border-radius:50%;background:var(--near);color:#fff}
+[data-culture=korea] .chip{border-radius:8px}
+[data-culture=viet] .plate,[data-culture=viet] .hero{border-color:var(--trim)}
+[data-culture=viet] .paperPanel{border-radius:20px 4px}
+[data-culture=viet] .number{border-radius:10px 2px}
+@media(min-width:960px){
+  [data-culture] .desktop .on{box-shadow:inset 0 -3px var(--a)}
+  [data-culture] .searchArea{padding-top:0}
+}
+@media(max-width:740px){
+  .fabric{opacity:.08}
+  [data-culture] .daycaption{font-size:1rem}
+  [data-culture] .mark{width:22px;height:22px}
+  [data-culture] .section h2{font-size:1.12rem}
+  [data-culture] .searchArea{padding-top:14px}
+  [data-culture] main.hasFolio{padding-top:16px}
+  [data-culture] .wordTitle .mark{width:35px;height:35px}
+  [data-culture] .wordTitle>.han{padding-right:32px}
+}
+@media(max-width:440px),(min-width:740px) and (max-width:980px){
+  [data-culture] .plate .ornament{width:23%}
+  [data-culture] .plate .left{mask-image:linear-gradient(to right,#000 64%,transparent)}
+  [data-culture] .plate .right{mask-image:linear-gradient(to left,#000 64%,transparent)}
+}
+

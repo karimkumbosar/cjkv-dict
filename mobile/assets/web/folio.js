@@ -11,13 +11,6 @@ function choices(items,action,selected,cl=''){
   return Object.entries(items).map(([v,label])=>btn(action,esc(label),v,cl+(selected===v?' selected':'')))
     .join('');
 }
-function themeChoices(){
-  return '<div class="themes">'+Object.entries(themes).map(([k,name])=>{
-    const checked=user.theme===k;
-    return btn('theme','<span class="swatch" data-theme="'+k+'"><i></i><i></i><i></i></span><span>'+name+'</span>'+(checked?icon('check'):''),
-      k,'secondary'+(checked?' selected':''));
-  }).join('')+'</div>';
-}
 function readingRows(d){
   return [...user.order].map(l=>{
     const reading=d.read['zjkv'.indexOf(l)],pieces=reading.split(/\s+/);
@@ -51,14 +44,14 @@ function information(d,f){
   const fact=(l,v)=>'<div class="fact"><dt>'+l+'</dt><dd>'+(v||'Нет данных')+'</dd></div>';
   return '<aside class="facts rail" id="facts"><div class="paperPanel"><h2>'+icon('grid')+'Сведения</h2><dl>'+
     fact('Unicode','<code>'+code(f.g)+'</code>')+fact(f.keys.length>1?'Ключи':'Ключ',keys)+fact('Число черт',f.n)+
-    fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>Варианты написания</h2>'+
+    fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>'+ornament('mark')+'Варианты написания</h2>'+
     variants+'</div>'+dictionaryLink((f.r==='o'?f:d.forms.find(x=>x.r==='j')||f).g)+'<details class="references"><summary>Источники и этимология</summary>'+sources(d)+
     '<p>Этимология — '+esc(d.etymology||'нет данных')+'</p></details></aside>';
 }
 function senses(d,f){
   const lines=(user.meaningLang==='en'&&d.en?null:d.senses)||[{meaning:gloss(d),examples:[]}];
   const lang=regionLanguage[f.r];
-  return '<section class="senses"><h2>Значения и примеры</h2>'+languageSwitch(d)+lines.map(({meaning,examples},i)=>{
+  return '<section class="senses"><h2>'+ornament('mark')+'Значения и примеры</h2>'+languageSwitch(d)+lines.map(({meaning,examples},i)=>{
     const example=examples.find(e=>e.lang===lang&&e.forms.some(x=>x.includes(f.g)))||
       examples.find(e=>e.lang===lang)||examples.find(e=>e.forms.some(x=>x.includes(f.g)))||examples[0];
     let phrase='';
@@ -76,7 +69,7 @@ function details(d,f){
   const paths=d.paths?.[f.g];
   const strokesButton=paths?btn('strokes',icon('play')+'Порядок черт','','strokeLink'):'';
   const jumps='<div class="jumps">'+[['readings','Чтения'],['variants','Варианты'],['words','Слова']].map(([v,t])=>btn('jump',t,v,'chip')).join('')+'</div>';
-  const plate='<div class="plate">'+(user.decor?'<div class="motif" aria-hidden="true">'+$('#motifs').innerHTML+'</div>':'')+
+  const plate='<div class="plate">'+ornament('left')+ornament('right')+
     '<div class="practice"><h1>'+han(f.g,f.r,'big')+'<i aria-hidden="true"></i></h1></div><div class="plateLabel">'+regions[f.r][0]+' · '+formTitle(d,f)+'</div>'+strokesButton+'</div>';
   const readings='<aside class="readings rail" id="readings"><div class="paperPanel"><h2>'+icon('sound')+'Чтения</h2>'+
     (user.readings?readingRows(d):btn('showReadings','Показать чтения','','action'))+'</div></aside>';

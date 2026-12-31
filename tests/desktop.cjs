@@ -41,14 +41,20 @@ const assert=require('node:assert/strict');
   }
   await p.setViewportSize({width:1366,height:900});
   const backgrounds=new Set();
-  for(const name of ['light','dark','japan','korea','viet','china']){
+  for(const name of ['light','dark','japan','japan-dark','korea','korea-dark','viet-light','viet','china-dark','china']){
     await click('palette');await click('theme',name);
     assert.equal(await p.locator('html').getAttribute('data-theme'),name);
     assert.equal(await text('.big'),'學');
+    const culture=await p.locator('html').getAttribute('data-culture');
+    for(const side of ['left','right']){
+      const ornament=p.locator('.plate .'+side+' use');
+      assert.equal(await ornament.isVisible(),!!culture);
+      if(culture)assert.equal(await ornament.getAttribute('href'),'#'+culture+'-'+side);
+    }
     backgrounds.add(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor));
     if(name==='china')await shot('character');
   }
-  assert.equal(backgrounds.size,6);
+  assert.equal(backgrounds.size,10);
   await click('wordLang','j');
   assert.match(await text('#words'),/学割/);
   await click('wordMode','common');

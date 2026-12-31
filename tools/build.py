@@ -214,8 +214,10 @@ def build_db(path, records, preview=None):
 
 def render(records):
     page = (WEB/'index.html').read_text(encoding='utf8')
-    for key, name in [('STYLE','style.css'),('SCRIPT','app.js'),('FOLIO_SCRIPT','folio.js'),('FOLIO_STYLE','folio.css'),('ART','landscape.svg'),('MOTIFS','motifs.svg')]:
+    for key, name in [('STYLE','style.css'),('SCRIPT','app.js'),('FOLIO_SCRIPT','folio.js'),('FOLIO_STYLE','folio.css'),('ART','landscape.svg'),('THEME_STYLE','themes.css'),('THEME_SCRIPT','themes.js')]:
         page = page.replace('@@'+key+'@@',(WEB/name).read_text(encoding='utf8'))
+    motifs = ('common','china','japan','korea','viet')
+    page = page.replace('@@MOTIFS@@','\n'.join((WEB/'art'/f'{name}.svg').read_text(encoding='utf8') for name in motifs))
     page = page.replace('@@READINGS@@',(WEB/'readings.js').read_text(encoding='utf8'))
     page = page.replace('@@RADICALS@@', RADICALS)
     (ASSETS/'view.html').write_text(page.replace('@@DB@@','null'),encoding='utf8')

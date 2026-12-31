@@ -7,7 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; font-src data:">
 <title>四语 · Словарь</title>
 <style>@@STYLE@@
-@@FOLIO_STYLE@@</style>
+@@FOLIO_STYLE@@
+@@THEME_STYLE@@</style>
 </head>
 <body>
 <header id="head"></header>
@@ -15,10 +16,14 @@
 <nav id="nav" aria-label="Основная навигация"></nav>
 <dialog id="modal"></dialog>
 <div id="toast" role="status"></div>
-<template id="motifs">@@MOTIFS@@</template>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+@@MOTIFS@@
+</defs></svg>
+<svg class="fabric" aria-hidden="true"><rect width="100%" height="100%"/></svg>
 <template id="art">@@ART@@</template>
 <script>const initialData=@@DB@@, radicals='@@RADICALS@@';</script>
 <script>@@READINGS@@
+@@THEME_SCRIPT@@
 @@FOLIO_SCRIPT@@
 @@SCRIPT@@</script>
 </body></html>

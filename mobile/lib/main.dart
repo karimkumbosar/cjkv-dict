@@ -27,15 +27,13 @@ class DictionaryApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         backgroundColor: const Color(0xfffaf9f5),
-        body: SafeArea(
-          child: store.when(
-            data: (db) => DictionaryView(db: db),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stack) => Center(child: TextButton(
-              onPressed: () => ref.invalidate(storeProvider),
-              child: const Text('Не удалось открыть словарь. Повторить'),
-            )),
-          ),
+        body: store.when(
+          data: (db) => DictionaryView(db: db),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) => Center(child: TextButton(
+            onPressed: () => ref.invalidate(storeProvider),
+            child: const Text('Не удалось открыть словарь. Повторить'),
+          )),
         ),
       ),
     );
@@ -53,6 +51,8 @@ class DictionaryView extends StatefulWidget {
 class _DictionaryViewState extends State<DictionaryView> {
   late final WebViewController web;
   late final Future<void> ready;
+  Color background = const Color(0xfffaf9f5);
+  bool dark = false;
 
   @override
   void initState() {
@@ -74,6 +74,16 @@ class _DictionaryViewState extends State<DictionaryView> {
 
   Future<void> receive(JavaScriptMessage message) async {
     final request = jsonDecode(message.message) as Map<String, dynamic>;
+    if (request['action'] == 'appearance') {
+      final rgb = request['rgb'];
+      if (mounted && rgb is int && rgb >= 0 && rgb <= 0xffffff) {
+        setState(() {
+          background = Color(0xff000000 | rgb);
+          dark = request['dark'] == true;
+        });
+      }
+      return;
+    }
     final uid = request['uid'] as int;
     if (request['action'] == 'exit') {
       await SystemNavigator.pop();
@@ -101,7 +111,18 @@ class _DictionaryViewState extends State<DictionaryView> {
         if (state.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        return WebViewWidget(controller: web);
+        final overlay = dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlay.copyWith(
+            statusBarColor: background,
+            systemNavigationBarColor: background,
+            systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          ),
+          child: ColoredBox(
+            color: background,
+            child: SafeArea(child: WebViewWidget(controller: web)),
+          ),
+        );
       },
     ),
   );

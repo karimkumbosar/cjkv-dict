@@ -1,47 +1,3 @@
-/* Six independent palettes. The glyph language is always chosen by the entry. */
-[data-theme=light]{
-  --bg:#f6f7f9;--card:#fff;--line:#e2e5e9;--text:#20252d;--sub:#626b79;
-  --a:#ac3a2a;--tint:#fcf0eb;--ink:#354a5b;--paper:#e9edf0;--sun:#d7614c;
-}
-[data-theme=dark]{
-  --bg:#14171c;--card:#1e222a;--line:#353c46;--text:#f2f4f8;--sub:#b1bbcb;
-  --a:#ffa58e;--tint:#432f2e;--ink:#22354b;--paper:#ced8e2;--sun:#f6bc83;
-  --shadow:none;
-}
-[data-theme=china]{
-  --bg:#f7f0e2;--card:#fffbf3;--line:#e6d7bd;--text:#342521;--sub:#7e6554;
-  --a:#aa2b20;--tint:#fbe7d5;--trim:#b08537;
-}
-[data-theme=japan]{
-  --bg:#f6f4f4;--card:#fffefd;--line:#e5e0e4;--text:#272c41;--sub:#65687a;
-  --a:#85415a;--tint:#f6e8ed;--trim:#505f80;
-}
-[data-theme=korea]{
-  --bg:#edf3f1;--card:#fcfffc;--line:#d1e1dc;--text:#183732;--sub:#496962;
-  --a:#14645c;--tint:#deefe9;--trim:#278477;
-}
-[data-theme=viet]{
-  --bg:#30151b;--card:#451f25;--line:#724138;--text:#fff3dc;--sub:#e2c3ad;
-  --a:#f2c573;--tint:#65342b;--trim:#daaa58;--shadow:none;color-scheme:dark;
-}
-:root{--trim:var(--a);--shadow:0 2px 6px #222b3505}
-:root[data-theme=china] header{box-shadow:inset 0 3px var(--a),inset 0 5px #c09952}
-:root[data-theme=japan] header{box-shadow:inset 0 3px var(--trim)}
-:root[data-theme=korea] header{border-top:5px solid;border-image:linear-gradient(to right,#316297 20%,#fff 20% 40%,#c7443d 40% 60%,#272d36 60% 80%,#efbc4c 80%) 1}
-:root[data-theme=viet] header{background:#39161c;box-shadow:inset 0 -2px #bc8648}
-:root[data-theme=viet] .hero,:root[data-theme=dark] .hero{--a:#9b3226}
-:root[data-theme=viet] .same,:root[data-theme=dark] .same{color:#8ed8ac}
-:root[data-theme=viet] .brand svg g,:root[data-theme=dark] .brand svg g{stroke:var(--bg)}
-:root[data-theme=japan] .hero svg use[href="#tree"]{opacity:.55}
-:root[data-theme=china] .paperPanel,:root[data-theme=china] .plate{border-radius:5px}
-:root[data-theme=viet] .plate{box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--line)}
-.themes button{gap:9px;font-size:.92rem;padding:11px 9px;min-height:60px;text-align:left}
-.themes .selected{background:var(--tint);box-shadow:inset 0 0 0 1px var(--a);color:var(--a)}
-.themes button svg{margin-left:auto;max-width:16px}
-.themes .swatch{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:34px;width:42px;border-radius:7px;background:var(--bg);border:1px solid var(--line);padding:6px}
-.themes i{width:7px;height:15px;background:var(--a);border-radius:6px}
-.themes i:nth-child(2){height:21px;background:var(--sun)}
-.themes i:nth-child(3){height:11px;background:var(--text)}
 main.hasFolio{max-width:1360px}
 .folio{display:grid;grid-template-columns: minmax(0,1fr);grid-template-areas:"center" "right" "left" "bottom";gap:20px;align-items:start}
 .rail{display:grid;gap:16px;min-width:0}
@@ -77,9 +33,6 @@ main.hasFolio{max-width:1360px}
 .folio .chosen,.folio .variant:hover{background:var(--tint);color:var(--a)}
 .folio .chosen{box-shadow:inset 3px 0 var(--a)}
 .plate{position:relative;display:grid;justify-items:center;gap:13px;overflow:hidden;padding:24px 12px 19px;isolation:isolate}
-.motif{position:absolute;inset:0;z-index:-1;background:radial-gradient(closest-side,var(--card),transparent)}
-.motif svg{height:100%;width:100%;color:var(--trim);opacity:.28;display:none}
-[data-theme=china] .motif .china,[data-theme=korea] .motif .korea,[data-theme=viet] .motif .viet,[data-theme=japan] .motif .japan{display:block}
 .practice{position:relative;aspect-ratio:1;width:min(78%,calc(206px * var(--scale)));display:grid;place-items:center}
 .practice:before{content:"";position:absolute;inset:0;opacity:.7;--r:color-mix(in srgb,var(--sub) 29%,transparent);
  background:repeating-linear-gradient(90deg,var(--r) 0 5px,transparent 5px 10px) center/100% 1px no-repeat,
@@ -178,8 +131,6 @@ main.hasFolio{max-width:1360px}
  .folio{grid-template-columns:1fr 1fr;grid-template-areas:"center center" "left right" "bottom bottom"}
 }
 @media(max-width:540px){
-  .themes{grid-template-columns:1fr}
-  .themes button{min-height:44px}
   .bar .row{gap:2px}
   .bar .icon{width:36px}
   .folio .sense{gap:9px}

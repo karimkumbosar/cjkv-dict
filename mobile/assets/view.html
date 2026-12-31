@@ -7,15 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; font-src data:">
 <title>四语 · Словарь</title>
 <style>*{box-sizing:border-box}
-:root,[data-theme=china]{--a:#af372b;--sun:#d45139;--paper:#f1e7d4;--ink:#383c37;--tint:#f6e8df}
-[data-theme=japan]{--a:#99405c;--sun:#cf6075;--paper:#f7eeee;--ink:#363239;--tint:#faeaf0}
-[data-theme=korea]{--a:#17615f;--sun:#e5ad4a;--paper:#e2eee7;--ink:#163e49;--tint:#dbefeb}
-[data-theme=viet]{--a:#822537;--sun:#d29435;--paper:#ecd7ba;--ink:#441d26;--tint:#f3e5e5}
-:root{--bg:#faf9f5;--card:#fffefa;--text:#262521;--sub:#706e66;--line:#e4e0d7;--shadow:0 3px 12px #48362608;--scale:1;color-scheme:light}
-.dark{--bg:#181919;--card:#222323;--text:#f4f0e9;--line:#3a3b3a;--sub:#bdb9b2;--a:#ff9e84;--tint:#402d2b;color-scheme:dark}
-.dark[data-theme=korea]{--a:#77d8cd;--tint:#173d3a}
-.dark[data-theme=japan]{--a:#f2a0bd;--tint:#432b3a}
-.dark[data-theme=viet]{--a:#edbe76;--tint:#41372a}
+:root{--scale:1;color-scheme:light}
 body{margin:0;color:var(--text);background:var(--bg);font:1rem/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit;min-width:0}
 button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0;touch-action:manipulation}
@@ -94,7 +86,7 @@ em{color:#99694a;font-style:normal;padding:0 3px}
 .primary{border:0;background:var(--a);padding:11px 20px}
 .secondary{font-size:.91rem}
 .secondary svg{width:18px}
-.radgrid,.variants,.themes,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.radgrid,.variants,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .radgrid{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
 .tile{flex-direction:column;min-width:58px;gap:3px;padding:11px 6px;font-size:calc(1.5rem * var(--scale))}
 .tile small{font-size:.7rem}
@@ -133,9 +125,6 @@ form label{font-size:.88rem}
 select,textarea,form input{background:var(--card);border:1px solid var(--line);padding:10px;border-radius:10px;font-size:16px}
 input[type=checkbox]{width:21px;height:21px;accent-color:var(--a)}
 .strokeBoard{width:100%;max-height:52vh}
-.themes{margin-bottom:20px}
-.themes i{width:20px;height:20px;background:var(--a);border-radius:50%}
-.themes button{justify-content:flex-start}
 .order{border:none;border-bottom:1px solid var(--line);border-radius:0;background:none;width:100%;justify-content:flex-start}
 #toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:12px;padding:12px 18px;opacity:0;transition:.15s;pointer-events:none;z-index:8;width:max-content;max-width:90vw}
 #toast.show{opacity:1}
@@ -172,50 +161,6 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--a)}
 }
 @media(hover:hover){button:hover{color:var(--a)}.primary:hover,.active:hover{opacity:.87;color:var(--bg)}.icon:hover,.tile:hover,.chip:not(.active):hover{background:var(--tint)}.dayButton:hover{color:#643022}}
 
-/* Six independent palettes. The glyph language is always chosen by the entry. */
-[data-theme=light]{
-  --bg:#f6f7f9;--card:#fff;--line:#e2e5e9;--text:#20252d;--sub:#626b79;
-  --a:#ac3a2a;--tint:#fcf0eb;--ink:#354a5b;--paper:#e9edf0;--sun:#d7614c;
-}
-[data-theme=dark]{
-  --bg:#14171c;--card:#1e222a;--line:#353c46;--text:#f2f4f8;--sub:#b1bbcb;
-  --a:#ffa58e;--tint:#432f2e;--ink:#22354b;--paper:#ced8e2;--sun:#f6bc83;
-  --shadow:none;
-}
-[data-theme=china]{
-  --bg:#f7f0e2;--card:#fffbf3;--line:#e6d7bd;--text:#342521;--sub:#7e6554;
-  --a:#aa2b20;--tint:#fbe7d5;--trim:#b08537;
-}
-[data-theme=japan]{
-  --bg:#f6f4f4;--card:#fffefd;--line:#e5e0e4;--text:#272c41;--sub:#65687a;
-  --a:#85415a;--tint:#f6e8ed;--trim:#505f80;
-}
-[data-theme=korea]{
-  --bg:#edf3f1;--card:#fcfffc;--line:#d1e1dc;--text:#183732;--sub:#496962;
-  --a:#14645c;--tint:#deefe9;--trim:#278477;
-}
-[data-theme=viet]{
-  --bg:#30151b;--card:#451f25;--line:#724138;--text:#fff3dc;--sub:#e2c3ad;
-  --a:#f2c573;--tint:#65342b;--trim:#daaa58;--shadow:none;color-scheme:dark;
-}
-:root{--trim:var(--a);--shadow:0 2px 6px #222b3505}
-:root[data-theme=china] header{box-shadow:inset 0 3px var(--a),inset 0 5px #c09952}
-:root[data-theme=japan] header{box-shadow:inset 0 3px var(--trim)}
-:root[data-theme=korea] header{border-top:5px solid;border-image:linear-gradient(to right,#316297 20%,#fff 20% 40%,#c7443d 40% 60%,#272d36 60% 80%,#efbc4c 80%) 1}
-:root[data-theme=viet] header{background:#39161c;box-shadow:inset 0 -2px #bc8648}
-:root[data-theme=viet] .hero,:root[data-theme=dark] .hero{--a:#9b3226}
-:root[data-theme=viet] .same,:root[data-theme=dark] .same{color:#8ed8ac}
-:root[data-theme=viet] .brand svg g,:root[data-theme=dark] .brand svg g{stroke:var(--bg)}
-:root[data-theme=japan] .hero svg use[href="#tree"]{opacity:.55}
-:root[data-theme=china] .paperPanel,:root[data-theme=china] .plate{border-radius:5px}
-:root[data-theme=viet] .plate{box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--line)}
-.themes button{gap:9px;font-size:.92rem;padding:11px 9px;min-height:60px;text-align:left}
-.themes .selected{background:var(--tint);box-shadow:inset 0 0 0 1px var(--a);color:var(--a)}
-.themes button svg{margin-left:auto;max-width:16px}
-.themes .swatch{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:34px;width:42px;border-radius:7px;background:var(--bg);border:1px solid var(--line);padding:6px}
-.themes i{width:7px;height:15px;background:var(--a);border-radius:6px}
-.themes i:nth-child(2){height:21px;background:var(--sun)}
-.themes i:nth-child(3){height:11px;background:var(--text)}
 main.hasFolio{max-width:1360px}
 .folio{display:grid;grid-template-columns: minmax(0,1fr);grid-template-areas:"center" "right" "left" "bottom";gap:20px;align-items:start}
 .rail{display:grid;gap:16px;min-width:0}
@@ -251,9 +196,6 @@ main.hasFolio{max-width:1360px}
 .folio .chosen,.folio .variant:hover{background:var(--tint);color:var(--a)}
 .folio .chosen{box-shadow:inset 3px 0 var(--a)}
 .plate{position:relative;display:grid;justify-items:center;gap:13px;overflow:hidden;padding:24px 12px 19px;isolation:isolate}
-.motif{position:absolute;inset:0;z-index:-1;background:radial-gradient(closest-side,var(--card),transparent)}
-.motif svg{height:100%;width:100%;color:var(--trim);opacity:.28;display:none}
-[data-theme=china] .motif .china,[data-theme=korea] .motif .korea,[data-theme=viet] .motif .viet,[data-theme=japan] .motif .japan{display:block}
 .practice{position:relative;aspect-ratio:1;width:min(78%,calc(206px * var(--scale)));display:grid;place-items:center}
 .practice:before{content:"";position:absolute;inset:0;opacity:.7;--r:color-mix(in srgb,var(--sub) 29%,transparent);
  background:repeating-linear-gradient(90deg,var(--r) 0 5px,transparent 5px 10px) center/100% 1px no-repeat,
@@ -352,8 +294,6 @@ main.hasFolio{max-width:1360px}
  .folio{grid-template-columns:1fr 1fr;grid-template-areas:"center center" "left right" "bottom bottom"}
 }
 @media(max-width:540px){
-  .themes{grid-template-columns:1fr}
-  .themes button{min-height:44px}
   .bar .row{gap:2px}
   .bar .icon{width:36px}
   .folio .sense{gap:9px}
@@ -372,6 +312,218 @@ main.hasFolio{max-width:1360px}
 @media(min-width:960px) and (max-width:1220px){.brand span{display:none}}
 @media(max-width:360px){.bar .row b{font-size:.92rem}}
 
+
+/* A palette is scoped to the page or to a miniature in the selector.
+   Scene colours are separate from text colours so the artwork never inverts the UI. */
+:root,[data-theme=light]{
+  --bg:#f6f7f9;--card:#fff;--line:#e2e5e9;--text:#20252d;--sub:#626b79;
+  --a:#ac3a2a;--tint:#fcf0eb;--ink:#354a5b;--paper:#e9edf0;--sun:#d7614c;
+  --shadow:0 2px 6px #222b3505;--day:1;--night:0;color-scheme:light
+}
+[data-theme=dark]{
+  --bg:#14171c;--card:#1e222a;--line:#353c46;--text:#f2f4f8;--sub:#b1bbcb;
+  --a:#ffa58e;--tint:#432f2e;--ink:#22354b;--paper:#ced8e2;--sun:#f6bc83
+}
+[data-theme=china]{
+  --bg:#f8f1e2;--card:#fffaf0;--line:#e1cda8;--text:#352722;--sub:#755c47;
+  --a:#aa2b20;--tint:#fae3cf;--trim:#a37125;--stamp:#bd3825;
+  --paper:#f8e8c9;--ink:#163c39;--far:#b9c9b3;--mid:#7a9e8d;--near:#375f55;
+  --water:#b1c8b6;--mist:#fff4d9;--sun:#e4643f;--gold:#ffcf74;--red:#cf3721
+}
+[data-theme=china-dark]{
+  --bg:#092c2b;--card:#113b39;--line:#35605a;--text:#fff3d4;--sub:#bbd4c6;
+  --a:#ffd182;--tint:#254d44;--trim:#e9b55e;--stamp:#ee5e39;
+  --paper:#0e3637;--ink:#061d21;--far:#27605a;--mid:#337369;--near:#104441;
+  --water:#1b5554;--mist:#94ccb2;--sun:#ffdf91;--gold:#ffdc81;--red:#fa4b23
+}
+[data-theme=japan]{
+  --bg:#fcf4f4;--card:#fffdfb;--line:#e9cfd5;--text:#29283e;--sub:#705966;
+  --a:#923858;--tint:#f8e2e9;--trim:#59628a;--stamp:#b04261;--cloth:url(#jp-day);
+  --paper:#f8e6e5;--ink:#282d51;--far:#a4a9c2;--mid:#64769b;--near:#3a486f;
+  --water:#8ba3bc;--mist:#fff8ee;--sun:#e45455;--red:#c43932;--petal:#f9afbf;--bloom:#fff2ef
+}
+[data-theme=japan-dark]{
+  --bg:#211d39;--card:#302a4c;--line:#51476e;--text:#fff1f4;--sub:#cdc1dc;
+  --a:#ffaeca;--tint:#513755;--trim:#b2b1ed;--stamp:#fb829f;--cloth:url(#jp-night);
+  --paper:#2a234a;--ink:#14162f;--far:#585888;--mid:#484b7d;--near:#2a305e;
+  --water:#373863;--mist:#ffe3e5;--sun:#ffe0bb;--red:#ed6960;--petal:#f27fa9;--bloom:#ffd4e7
+}
+[data-theme=korea]{
+  --bg:#ecf5f0;--card:#fcfffb;--line:#c2dacf;--text:#153830;--sub:#446558;
+  --a:#0a6458;--tint:#d4ede4;--trim:#236d63;--windows:#ffffdf;
+  --paper:#deeee1;--ink:#163b49;--far:#74ad9e;--mid:#268579;--near:#1e5970;
+  --water:#75b9bc;--mist:#ffffdf;--sun:#d94b37;--gold:#efb842;--red:#b63429;--leaf:#128574
+}
+[data-theme=korea-dark]{
+  --bg:#102945;--card:#193756;--line:#385778;--text:#f4f6e8;--sub:#b6d2de;
+  --a:#78e6c6;--tint:#194d5c;--trim:#efbc58;--windows:#ffc26b;
+  --paper:#153457;--ink:#0b1c37;--far:#307898;--mid:#0e665f;--near:#174066;
+  --water:#195681;--mist:#b7ecdd;--sun:#fb6e3d;--gold:#ffce68;--red:#e45439;--leaf:#29b09b
+}
+[data-theme=viet-light]{
+  --bg:#fcf5e6;--card:#fffdf3;--line:#e6cfaa;--text:#492b27;--sub:#785c4d;
+  --a:#8d2741;--tint:#f7e5d6;--trim:#a46523;--birds:#50312e;
+  --paper:#f9e6bb;--ink:#50312e;--far:#d2ae76;--mid:#688e7b;--near:#275c57;
+  --water:#a3c5a9;--mist:#fff4ce;--sun:#efa641;--gold:#fac567;--red:#ac3545;
+  --petal:#e06b80;--bloom:#fff0d6;--leaf:#387a63
+}
+[data-theme=viet]{
+  --bg:#30151b;--card:#451f25;--line:#724138;--text:#fff3dc;--sub:#e2c3ad;
+  --a:#f2c573;--tint:#65342b;--trim:#daaa58;--birds:#ffce80;
+  --paper:#501b26;--ink:#290e1b;--far:#984836;--mid:#772732;--near:#471123;
+  --water:#7e2931;--mist:#ffc581;--sun:#f2a647;--gold:#ffd588;--red:#d7443d;
+  --petal:#ee716e;--bloom:#ffe0a6;--leaf:#326658
+}
+:is([data-theme=dark],[data-theme$="-dark"],[data-theme=viet]){
+  --shadow:none;--day:0;--night:1;color-scheme:dark
+}
+/* Day previews must also render correctly on a dark page. */
+.themeChoice:is([data-theme=light],[data-theme=china],[data-theme=japan],[data-theme=korea],[data-theme=viet-light]){
+  --day:1;--night:0;color-scheme:light
+}
+.dark .brand svg g{stroke:var(--bg)}
+.same,.confirmed{color:#21694d}
+.dark :is(.same,.confirmed){color:#8ed8ac}
+:root[data-theme=dark] .hero{--a:#9b3226}
+
+/* The selector uses the actual illustrations, including their night variants. */
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+dialog:has(.themes){width:min(94vw,536px);padding:20px 24px}
+.themeChoice{
+  display:flex;justify-content:start;position:relative;overflow:hidden;text-align:left;
+  min-height:70px;gap:12px;padding:0 6px 0 0;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);isolation:isolate
+}
+.themeChoice>svg:first-child{width:35%;height:100%;min-height:68px;background:var(--paper)}
+.themeChoice b{display:block;font:600 .94rem/1.3 "Segoe UI",sans-serif}
+.themeChoice small{font-size:.77rem;line-height:1.55;color:var(--sub)}
+.themeChoice>svg:last-child{margin-left:auto;width:18px;color:var(--a)}
+.themeChoice[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-2px}
+.themeChoice:hover{color:var(--text);border-color:var(--a)}
+.themeChoice:focus-visible{outline:2px dashed var(--text);outline-offset:-4px}
+@media(max-width:520px),(min-width:740px) and (max-width:930px){
+  dialog:has(.themes){padding:14px}
+  .themes{gap:7px}
+  .themeChoice{min-height:61px;gap:7px;padding-right:2px}
+  .themeChoice>svg:first-child{width:33%;min-height:59px}
+  .themeChoice b{font-size:.82rem}
+  .themeChoice small{font-size:.72rem}
+  .themeChoice>svg:last-child{position:absolute;left:2px;top:2px;background:var(--card);border-radius:50%;padding:2px}
+}
+@media(max-width:370px){
+  .themeChoice{flex-direction:column;align-items:stretch;gap:3px;padding:0 0 5px;text-align:center}
+  .themeChoice>svg:first-child{width:100%;height:40px;min-height:0}
+  .themeChoice b,.themeChoice small{font-size:.73rem;line-height:1.25}
+}
+
+/* Paper, textile repeats and local emblems. All paint is embedded for offline use. */
+.ornament,.fabric,.ribbon{display:none;pointer-events:none}
+:root[data-plain] .hero>svg,:root[data-culture] .hero>svg:not(.scene){display:none}
+:root[data-culture=china]{
+  --cloth:url(#china-cloth);--frieze:url(#china-band);--radius:5px;
+  --display:Cambria,"Songti SC",Georgia,serif;--tracking:.012em
+}
+:root[data-culture=japan]{
+  --frieze:url(#japan-band);--radius:14px;
+  --display:Georgia,"Yu Mincho",serif;--tracking:-.02em
+}
+:root[data-culture=korea]{
+  --cloth:url(#korea-cloth);--frieze:url(#korea-band);--radius:10px;
+  --display:"Trebuchet MS","Malgun Gothic",sans-serif;--tracking:-.025em
+}
+:root[data-culture=viet]{
+  --cloth:url(#viet-cloth);--frieze:url(#viet-band);--radius:19px;
+  --display:"Palatino Linotype",Palatino,Georgia,serif;--tracking:.01em
+}
+:root[data-culture]:not([data-plain]) :is(.ribbon,.fabric,.ornament){display:block}
+.fabric{
+  position:fixed;inset:0;z-index:-1;width:100%;height:100%;
+  fill:var(--cloth);opacity:.12;mask-image:linear-gradient(to right,#000,transparent max(16%,(100vw - 1000px)/2),transparent min(84%,(100vw + 1000px)/2),#000)
+}
+.ribbon{width:100%;height:12px;fill:var(--frieze);background:var(--tint)}
+[data-culture] header{background:var(--card);border-bottom:1px solid var(--line)}
+[data-culture] .brand strong{color:var(--a);font-family:KaiTi,STKaiti,"Yu Mincho",serif}
+[data-culture] .brand span{font:600 1.05rem var(--display);color:var(--text)}
+[data-culture] :is(main>h1,h2,.wordTitle h1,.daycaption){font-family:var(--display);letter-spacing:var(--tracking)}
+[data-culture] h2{display:flex;align-items:center;gap:9px;font-weight:650;line-height:1.28}
+[data-culture] .section h2{font-size:1.24rem}
+[data-culture] .paperPanel h2{font-size:1.1rem}
+[data-culture] .mark{width:25px;height:25px}
+[data-culture] .references .mark{width:19px;height:19px}
+[data-culture] :is(.search,.hero,.sample,.tile,.plate,.paperPanel,.references,.wordTitle){border-radius:var(--radius)}
+[data-culture] :is(.search,.hero,.plate,.paperPanel,.wordTitle){
+  box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 5%,transparent)
+}
+[data-culture] .chip:not(.active){border-color:color-mix(in srgb,var(--line),var(--trim) 20%)}
+[data-culture] .search:focus-within{box-shadow:0 0 0 3px var(--tint)}
+[data-culture] .hero{border:1px solid var(--line);color:var(--text)}
+[data-culture] .hero .scene{width:100%;left:0}
+[data-culture] .dayButton{
+  background:linear-gradient(90deg,var(--paper) 24%,transparent 54%);
+  color:var(--text)
+}
+[data-culture] .hero .icon{color:var(--text);background:color-mix(in srgb,var(--card) 86%,transparent)}
+[data-culture] .hero .saved{color:var(--a);background:var(--card)}
+[data-culture] .eyebrow,[data-culture] .daycaption em{color:var(--a)}
+[data-culture] .daycaption{font-size:1.12rem;max-width:72%;line-height:1.22;text-wrap:balance}
+[data-culture] .daily{text-shadow:0 0 8px var(--paper)}
+[data-culture] :is(.eyebrow,.daycaption){
+  background:color-mix(in srgb,var(--paper) 94%,transparent);border-radius:var(--radius);
+  margin:-3px -6px;padding:3px 6px;box-shadow:0 0 9px 5px var(--paper)
+}
+[data-culture] .practice{isolation:isolate}
+[data-culture] .plate .ornament{position:absolute;height:100%;width:min(27%,145px);z-index:-1}
+.plate .left{left:0;bottom:0}
+.plate .right{right:0;top:0}
+[data-culture] .wordTitle{position:relative;overflow:hidden;border:1px solid var(--line)}
+[data-culture] .wordTitle .mark{position:absolute;top:12px;right:13px;width:50px;height:50px}
+[data-culture]:not([data-plain]) .wordTitle>.han{padding-right:48px}
+[data-culture] .paperPanel :is(.action,.piece),[data-culture] .wordTitle>.han{color:var(--a)}
+[data-culture] .paperPanel .piece{background:var(--tint)}
+[data-culture] .result:hover .sample{border-color:var(--trim)}
+[data-culture] .wordRow:hover .sharedTitle{color:var(--a)}
+[data-culture] .translation .selected,[data-culture] .chip.active{color:var(--bg)}
+[data-culture] .plateLabel{letter-spacing:.018em}
+[data-culture] .details,[data-culture] .rail{top:104px}
+[data-culture] .folio :is(.variants,#readings,#words,.plate){scroll-margin-top:106px}
+[data-culture] .detailgrid>div:first-child{top:110px}
+[data-culture=china] :is(.chip,.number,.langTag,.piece,.search .icon:last-child){border-radius:4px}
+[data-culture=china] .brand rect{fill:var(--stamp);rx:4px}
+[data-culture=china] .brand svg g{stroke:#fff8df}
+[data-culture=china] .paperPanel,[data-culture=china] .plate,[data-culture=viet] .plate,[data-culture=viet] .wordTitle{
+  box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 5px var(--line)
+}
+[data-culture=japan] .sample:not(.word),[data-culture=japan] .number{border-radius:50%}
+[data-culture=japan]:not([data-plain]) .practice:after{
+  content:"";position:absolute;inset:3%;z-index:-1;border-radius:50%;
+  background:color-mix(in srgb,var(--sun) 9%,transparent)
+}
+[data-culture=korea] .paperPanel{border-top:3px solid var(--leaf)}
+[data-culture=korea] .number{border-radius:50%;background:var(--near);color:#fff}
+[data-culture=korea] .chip{border-radius:8px}
+[data-culture=viet] .plate,[data-culture=viet] .hero{border-color:var(--trim)}
+[data-culture=viet] .paperPanel{border-radius:20px 4px}
+[data-culture=viet] .number{border-radius:10px 2px}
+@media(min-width:960px){
+  [data-culture] .desktop .on{box-shadow:inset 0 -3px var(--a)}
+  [data-culture] .searchArea{padding-top:0}
+}
+@media(max-width:740px){
+  .fabric{opacity:.08}
+  [data-culture] .daycaption{font-size:1rem}
+  [data-culture] .mark{width:22px;height:22px}
+  [data-culture] .section h2{font-size:1.12rem}
+  [data-culture] .searchArea{padding-top:14px}
+  [data-culture] main.hasFolio{padding-top:16px}
+  [data-culture] .wordTitle .mark{width:35px;height:35px}
+  [data-culture] .wordTitle>.han{padding-right:32px}
+}
+@media(max-width:440px),(min-width:740px) and (max-width:980px){
+  [data-culture] .plate .ornament{width:23%}
+  [data-culture] .plate .left{mask-image:linear-gradient(to right,#000 64%,transparent)}
+  [data-culture] .plate .right{mask-image:linear-gradient(to left,#000 64%,transparent)}
+}
+
 </style>
 </head>
 <body>
@@ -380,50 +532,494 @@ main.hasFolio{max-width:1360px}
 <nav id="nav" aria-label="Основная навигация"></nav>
 <dialog id="modal"></dialog>
 <div id="toast" role="status"></div>
-<template id="motifs"><svg class="china" viewBox="0 0 510 300" preserveAspectRatio="none" fill="none" stroke="currentColor">
-  <defs>
-    <g id="cloud" stroke-width="1.5">
-      <path d="M0 68h75q16 0 16-11t-16-11H64c9-22-12-36-26-23C28 4 2 6 0 23M0 73h56m-56 5h25m-25-16h75c13 0 13-10 0-10H50C68 40 56 18 42 27c22 16-13 30-10 5C35 19 4 9 0 35"/>
-      <path d="M23 51h-34M40 43H0m0-4h19q9-9-3-11t-8 9"/>
-    </g>
-    <path id="corner" d="M12 63V12H110M12 35h23V12M18 29V18h11v5h-5M18 89V41h23V18h40"/>
-  </defs>
-  <use href="#cloud" transform="translate(-12 158) scale(1.38)"/><use href="#cloud" transform="translate(511 35) scale(-1.22 1.22)"/>
-  <use href="#corner"/><use href="#corner" transform="translate(510 300) rotate(180)"/>
-</svg>
-<svg class="japan" viewBox="0 0 510 300" preserveAspectRatio="xMidYMax slice">
-  <defs>
-    <pattern id="seigaiha" width="56" height="28" patternUnits="userSpaceOnUse">
-      <g fill="var(--card)" stroke="currentColor" stroke-width="1.2">
-        <g id="arc"><circle r="27"/><circle r="21"/><circle r="15"/><circle r="9"/><circle r="3"/></g>
-        <use href="#arc" x="56"/><use href="#arc" x="28" y="14"/><use href="#arc" y="28"/><use href="#arc" x="56" y="28"/><use href="#arc" x="28" y="42"/>
-      </g>
-    </pattern>
-  </defs>
-  <circle cx="439" cy="61" r="36" fill="#d95361"/>
-  <path d="M0 172Q64 202 108 262L184 300H0ZM510 146Q471 197 421 208L350 300H510Z" fill="url(#seigaiha)"/>
-</svg>
-<svg class="korea" viewBox="0 0 510 300" preserveAspectRatio="none">
-  <defs>
-    <g id="dancheong">
-      <g id="fan"><path d="M0 0L42 -19Q95 -25 105 0Q95 25 42 19Z" fill="#167362"/><path d="M40 0Q74 -28 94 0Q74 28 40 0" fill="#df9431"/><circle cx="76" r="10" fill="#a02b2d"/></g>
-      <use href="#fan" transform="rotate(45)"/><use href="#fan" transform="rotate(90)"/><use href="#fan" transform="rotate(135)"/><use href="#fan" transform="rotate(180)"/><use href="#fan" transform="rotate(225)"/><use href="#fan" transform="rotate(270)"/><use href="#fan" transform="rotate(315)"/>
-      <circle r="47" fill="#317392"/><circle r="37" fill="#f3c26c"/><circle r="29" fill="#c13e3e"/>
-    </g>
-  </defs>
-  <use href="#dancheong" transform="translate(0 300) scale(1.3)"/><use href="#dancheong" transform="translate(510 0) scale(1.3)"/>
-</svg>
-<svg class="viet" viewBox="0 0 510 300" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.65">
-  <defs>
-    <g id="lotus">
-      <path d="M0 0Q-52 -42 0 -107Q52 -42 0 0ZM0 0Q-54 -4 -66 -77Q-40 -73 -20 -52M0 0Q-77 11 -104 -44Q-76 -49 -55 -39M0 0Q-43 27 -89 2Q-85 -4 -69 -10"/>
-      <path d="M0 0Q54 -4 66 -77Q40 -73 20 -52M0 0Q77 11 104 -44Q76 -49 55 -39M0 0Q43 27 89 2Q85 -4 69 -10"/>
-      <path d="M0 0Q-22 -35 0 -86Q22 -35 0 0ZM-90 17H60m-19 6h54m-125 2h-84"/>
-    </g>
-  </defs>
-  <use href="#lotus" transform="translate(52 255) scale(.8)"/><use href="#lotus" transform="translate(443 126) scale(.71)"/>
-</svg>
-</template>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<!-- SVG definitions are shared by the theme selector and the current page. -->
+<linearGradient id="horizon" x2="0" y2="1">
+ <stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".68"/>
+</linearGradient>
+<linearGradient id="shade" x2="0" y2="1">
+ <stop stop-color="#12091f" stop-opacity="0"/><stop offset="1" stop-color="#12091f" stop-opacity=".48"/>
+</linearGradient>
+<radialGradient id="halo">
+ <stop stop-color="#ffdc90" stop-opacity=".65"/><stop offset="1" stop-color="#ffb365" stop-opacity="0"/>
+</radialGradient>
+<pattern id="silk-tile" width="12" height="8" patternUnits="userSpaceOnUse">
+ <path d="M0 1H12M0 5H12M3 0V4M9 4V8" stroke="#fff" stroke-width=".6" opacity=".56"/>
+ <path d="M0 3H12M0 7H12M9 0V4M3 4V8" stroke="#391c12" stroke-width=".65" opacity=".5"/>
+</pattern>
+<path id="grain" d="M0 0H540V286H0Z" fill="url(#silk-tile)" opacity=".085"/>
+<path id="starlet" fill="var(--mist)" d="M0 -4Q.45 -.4 3 0Q.45 .4 0 4Q-.45 .4 -3 0Q-.45 -.4 0 -4"/>
+<g id="stars" opacity="var(--night)" fill="var(--mist)">
+ <use href="#starlet" x="243" y="35"/><use href="#starlet" x="289" y="82"/><use href="#starlet" x="384" y="22"/>
+ <use href="#starlet" x="473" y="102"/><use href="#starlet" x="152" y="78"/>
+ <circle r="1" cx="202" cy="63"/><circle r="1" cx="248" cy="100"/><circle r="1.5" cx="311" cy="24"/>
+ <circle r=".9" cx="336" cy="31"/><circle r="1" cx="409" cy="66"/><circle r="1.2" cx="359" cy="113"/>
+ <circle r="1.4" cx="431" cy="38"/><circle r="1" cx="286" cy="51"/><circle r="1" cx="178" cy="19"/>
+ <circle r="1" cx="308" cy="132"/><circle r="1" cx="156" cy="115"/><circle r="1.4" cx="398" cy="96"/>
+</g>
+<g id="birds" fill="var(--ink)">
+ <path d="M0 0Q10 -1 15 6Q19 -4 32 -6Q21 -1 16 10Q11 3 0 0M36 -13Q44 -14 48 -9Q50 -16 60 -17Q52 -14 48 -6Q43 -11 36 -13M26 15Q31 14 35 18Q38 13 44 14Q37 17 35 21Q30 17 26 15"/>
+</g>
+<g id="neutral-scene">
+ <path fill="var(--paper)" d="M0 0H540V286H0Z"/>
+ <circle fill="var(--sun)" cx="403" cy="108" r="63"/>
+ <path fill="var(--ink)" opacity=".4" d="M200 225L316 132L328 138L354 105L429 171L490 83L554 128V286H200Z"/>
+ <path fill="var(--ink)" d="M210 258L307 196L346 225L387 158L417 189L436 172L470 205L547 126V290H210Z"/>
+ <use href="#birds" transform="translate(294 67) scale(1.3)"/>
+</g>
+
+<!-- Meander, lucky clouds, silk lanterns and a riverside pagoda. -->
+<pattern id="china-band" width="32" height="12" patternUnits="userSpaceOnUse">
+ <path fill="var(--a)" d="M0 0H32V12H0Z"/>
+ <path stroke="var(--bg)" stroke-width="1.25" fill="none" d="M0 10H13V2H4V6H9M16 0V10H29V2H20V6H25M0 0V10"/>
+ <path stroke="var(--trim)" d="M0 11.6H32"/>
+</pattern>
+<pattern id="china-cloth" width="74" height="74" patternUnits="userSpaceOnUse">
+ <path d="M0 10H10V0M64 0V10H74M0 64H10V74M64 74V64H74M0 14H14V0M60 0V14H74M0 60H14V74M60 74V60H74M14 14L60 60M60 14L14 60M0 37L37 0L74 37L37 74Z" fill="none" stroke="var(--trim)"/>
+ <path d="M37 24L50 37L37 50L24 37Z" stroke="var(--trim)" fill="var(--bg)"/>
+ <path fill="var(--trim)" d="M37 30L44 37L37 44L30 37Z"/>
+</pattern>
+<g id="china-mark" fill="none" stroke="var(--stamp)" stroke-width="2.8" stroke-linejoin="round">
+ <rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(-4)"/>
+ <path d="M-11 -10H-3V-2H-7V-6M11 -10H3V-2H7V-6M-11 10H-3V2H-7V6M11 10H3V2H7V6"/>
+</g>
+<g id="ruyi" stroke="currentColor" fill="none" stroke-width="1.45" stroke-linecap="round">
+ <path d="M-15 2H58C82 2 76 -23 63 -18C71 -44 33 -53 26 -28C11 -36 -6 -20 11 -12H-9M-14 -4H58C69 -4 67 -15 60 -13C51 -10 44 -18 50 -25Q54 -29 56 -23C52 -35 36 -35 36 -22Q37 -9 48 -10H20M54 -39C37 -45 31 -30 32 -22C22 -33 7 -19 21 -16Q29 -15 26 -20M0 8H40M28 14H92M52 8H121"/>
+</g>
+<g id="lantern">
+ <path d="M0 -126V-29M0 27V55" stroke="var(--trim)" stroke-width="1.3"/>
+ <circle r="74" fill="url(#halo)" opacity="var(--night)"/>
+ <path fill="var(--ink)" d="M-12 -29H12V-22H-12ZM-12 22H12V29H-12Z"/>
+ <path d="M-12 -23C-41 -17 -41 17 -12 23H12C41 17 41 -17 12 -23Z" fill="var(--red)" stroke="#92271d"/>
+ <ellipse rx="25" ry="23" fill="url(#halo)" opacity="var(--night)"/>
+ <path d="M-6 -23C-26 -21 -26 21 -6 23M6 -23C26 -21 26 21 6 23M-3 -23Q-10 0 -3 23M3 -23Q10 0 3 23M-13 25H13M-13 -25H13" fill="none" stroke="var(--gold)" stroke-width="1.3"/>
+ <path d="M-4 42H4L6 66L2 64V70L-1 67L-5 69Z" fill="var(--red)"/>
+ <path d="M0 32L5 37L0 42L-5 37Z" fill="var(--gold)" stroke="#b37c34"/>
+ <path d="M-4 46H4" stroke="var(--gold)" stroke-width="3"/>
+</g>
+<g id="pagoda-tier">
+ <path d="M-17 1H17L19 25H-19Z" fill="var(--red)"/>
+ <path d="M-13 3H13V22H-13Z" fill="var(--ink)"/>
+ <path d="M-11 8H-8V17H-11ZM-3 8H3V17H-3ZM8 8H11V17H8Z" fill="var(--gold)"/>
+ <path d="M-33 -5Q-11 -6 0 -19Q12 -6 33 -5L26 0H-26Z" fill="var(--near)"/>
+ <path d="M-37 -9Q-32 -2 0 -11Q32 -2 37 -9L29 0L21 2L19 6H-19L-21 2L-29 0Z" fill="var(--ink)"/>
+ <path d="M-37 -9Q-29 -2 0 -11Q29 -2 37 -9M-23 2H23M-23 19H23" stroke="var(--gold)" fill="none" stroke-width="1.3"/>
+ <path d="M-28 0V5M28 0V5" stroke="var(--red)" stroke-width="1.7"/>
+</g>
+<g id="shan">
+ <path d="M0 147L17 132L31 98L38 89L41 60L46 58L54 21L63 9L68 12L74 0L87 5L101 41L105 43L112 84L126 109L131 123L164 147Z"/>
+ <path fill="var(--mist)" opacity=".43" d="M21 136L41 91L47 80L55 29L67 14L52 88L58 78L79 10L67 71L50 107L42 106ZM86 22L82 57L87 79L86 47L96 60Z"/>
+ <path d="M0 147L17 132L31 98L38 89L41 60L46 58L54 21L63 9L68 12L74 0L87 5L101 41L105 43L112 84L126 109L131 123L164 147Z" fill="url(#horizon)" opacity=".34"/>
+</g>
+<g id="china-scene">
+ <path fill="var(--paper)" d="M0 0H540V286H0Z"/>
+ <use href="#stars"/>
+ <circle cx="361" cy="90" r="95" opacity="var(--night)" fill="url(#halo)"/>
+ <circle cx="361" cy="90" r="49" fill="var(--sun)"/>
+ <path fill="var(--paper)" opacity=".76" d="M296 72L394 69H434L359 73L384 76H313ZM238 104L326 99L373 102L344 104L366 106H244Z"/>
+ <g fill="var(--far)">
+  <use href="#shan" transform="translate(137 87) scale(.93 .78)"/>
+  <use href="#shan" transform="translate(249 61) scale(.82 .9)"/>
+  <use href="#shan" transform="translate(421 33) scale(1.05 1.2)"/>
+ </g>
+ <g fill="var(--mid)">
+  <use href="#shan" transform="translate(199 111) scale(.85 .68)"/>
+  <use href="#shan" transform="translate(295 130) scale(.66 .48)"/>
+  <use href="#shan" transform="translate(400 93) scale(1.3 .8)"/>
+ </g>
+ <path fill="var(--water)" d="M120 210Q411 177 540 192V286H120Z"/>
+ <path d="M148 220H402M291 228H374M228 236H336M253 241H364M269 255H330M314 265H354M171 251H222" stroke="var(--mist)" fill="none" opacity=".8"/>
+ <g fill="var(--ink)">
+  <path d="M402 105L405 50L408 105Z"/>
+  <circle cx="405" cy="69" r="3"/><circle cx="405" cy="76" r="4"/>
+  <use href="#pagoda-tier" transform="translate(405 94) scale(.69 .89)"/>
+  <use href="#pagoda-tier" transform="translate(405 113) scale(.83 .95)"/>
+  <use href="#pagoda-tier" transform="translate(405 134) scale(.98 1.04)"/>
+  <use href="#pagoda-tier" transform="translate(405 157) scale(1.15 1.22)"/>
+  <path d="M376 181H434V186H441V190H371V186H376Z"/>
+  <path d="M297 214L346 202L357 190L384 186L427 187L453 171L474 166L509 131L540 129V287H427L455 267L396 261L370 249L403 237L380 230L418 220Z"/>
+ </g>
+ <path fill="var(--near)" d="M306 214L366 196L412 197L473 175L449 201L478 196L441 211ZM396 260L473 236L486 241L538 207V234L459 259Z"/>
+ <use href="#lantern" transform="translate(221 79) scale(.76)"/>
+ <use href="#lantern" transform="translate(265 102) scale(.48 .82)"/>
+ <use href="#birds" transform="translate(294 40) scale(.69)" opacity="var(--day)"/>
+ <use href="#ruyi" transform="translate(542 83) scale(-.84 .84)" color="var(--trim)"/>
+ <use href="#ruyi" transform="translate(543 232) scale(-1.12 1.1)" color="var(--gold)"/>
+ <g opacity="var(--night)">
+  <circle cx="405" cy="171" r="22" fill="url(#halo)"/>
+  <path d="M263 220H284M239 224H271M261 229H291M244 234H265M268 240H277M253 244H264M231 250H261M237 258H247" stroke="var(--gold)" stroke-width="1.8" opacity=".8"/>
+ </g>
+ <use href="#grain"/>
+</g>
+<g id="cn-corner" stroke="var(--trim)" stroke-width="1.75" fill="none">
+ <path d="M11 86V11H109M11 42H42V11M18 35V18H35V29H25V24M17 107V49H49V17H80"/>
+ <path d="M86 17H104M17 99V115" stroke="var(--stamp)" stroke-width="3"/>
+</g>
+<g id="china-left">
+ <use href="#cn-corner"/>
+ <use href="#lantern" transform="translate(55 69) scale(.68)"/>
+ <use href="#lantern" transform="translate(90 49) scale(.39)"/>
+ <g fill="var(--mid)" opacity=".78">
+  <use href="#shan" transform="translate(-32 162) scale(.82 .96)"/>
+  <use href="#shan" transform="translate(34 219) scale(.66 .59)"/>
+ </g>
+ <use href="#ruyi" transform="translate(-12 257) scale(1.04)" color="var(--trim)"/>
+</g>
+<g id="china-right">
+ <use href="#cn-corner" transform="translate(120 300) rotate(180)"/>
+ <use href="#ruyi" transform="translate(128 86) scale(-1.08 1.08)" color="var(--trim)"/>
+ <use href="#ruyi" transform="translate(100 130) scale(-.71 .71)" color="var(--trim)"/>
+ <use href="#birds" transform="translate(26 184) scale(.96)" style="--ink:var(--trim)"/>
+</g>
+
+<!-- Seigaiha, a flowering cherry branch, Fuji and a lakeside torii. -->
+<g id="jp-arc" fill="none" stroke="currentColor" stroke-width="1.45">
+ <path d="M-32 0A32 32 0 0 1 32 0M-26 0A26 26 0 0 1 26 0M-20 0A20 20 0 0 1 20 0M-14 0A14 14 0 0 1 14 0M-8 0A8 8 0 0 1 8 0"/>
+ <path d="M-3 0A3 3 0 0 1 3 0" fill="currentColor"/>
+</g>
+<!-- Paint servers inherit from their definition, so each preview needs its own palette. -->
+<g id="jp-weave" fill="var(--bg)" color="var(--trim)">
+  <use href="#jp-arc" x="32" y="16"/>
+  <path d="M-32 32A32 32 0 0 1 32 32H-32M32 32A32 32 0 0 1 96 32Z"/>
+  <use href="#jp-arc" y="32"/><use href="#jp-arc" x="64" y="32"/>
+  <path d="M0 48A32 32 0 0 1 64 48Z"/>
+  <use href="#jp-arc" x="32" y="48"/>
+</g>
+<pattern id="jp-day" width="64" height="32" patternUnits="userSpaceOnUse">
+ <use href="#jp-weave" data-theme="japan"/>
+</pattern>
+<pattern id="jp-night" width="64" height="32" patternUnits="userSpaceOnUse">
+ <use href="#jp-weave" data-theme="japan-dark"/>
+</pattern>
+<pattern id="japan-band" width="32" height="12" patternUnits="userSpaceOnUse">
+ <path fill="var(--trim)" d="M0 0H32V12H0Z"/>
+ <g color="var(--bg)" opacity=".85">
+  <use href="#jp-arc" transform="translate(0 13) scale(.38)"/><use href="#jp-arc" transform="translate(32 13) scale(.38)"/>
+  <path d="M3 14Q16 -8 29 14" stroke="var(--trim)" stroke-width="3" fill="var(--trim)"/>
+  <use href="#jp-arc" transform="translate(16 14) scale(.35)"/>
+ </g>
+</pattern>
+<g id="sakura-petal">
+ <path d="M0 0C-9 -6 -8 -15 -3 -18L0 -15L3 -18C9 -15 8 -6 0 0Z" fill="currentColor"/>
+ <path d="M0 0V-10M0 -3L-3 -8M0 -3L3 -8" fill="none" stroke="var(--a)" stroke-width=".8" opacity=".7"/>
+</g>
+<g id="sakura">
+ <use href="#sakura-petal"/><use href="#sakura-petal" transform="rotate(72)"/>
+ <use href="#sakura-petal" transform="rotate(144)"/><use href="#sakura-petal" transform="rotate(216)"/>
+ <use href="#sakura-petal" transform="rotate(288)"/>
+ <circle r="3" fill="var(--stamp)"/><circle r="1.4" fill="var(--bloom)"/>
+</g>
+<g id="japan-mark" color="var(--stamp)"><use href="#sakura"/></g>
+<g id="sakura-spray">
+ <path fill="var(--ink)" d="M-6 10L47 53L64 58L114 107L95 83L132 92L166 93L131 88L94 78L79 59L109 64L69 51L42 35L34 4L32 29L-5 -2Z"/>
+ <path d="M44 44L38 75L45 105L41 124M42 70L60 99M91 80L121 72L140 50L145 33M13 19L66 25L92 3M131 90L148 113L168 121" fill="none" stroke="var(--ink)" stroke-width="2.8"/>
+ <g color="var(--petal)">
+  <use href="#sakura" x="43" y="41"/><use href="#sakura" x="82" y="59"/>
+  <use href="#sakura" transform="translate(65 19) rotate(34) scale(.68)"/>
+  <use href="#sakura" x="42" y="93"/><use href="#sakura" transform="translate(124 67) rotate(24) scale(.84)"/>
+  <use href="#sakura" transform="translate(162 116) rotate(-23) scale(.8)"/>
+  <use href="#sakura" transform="translate(108 100) rotate(36) scale(.74)"/>
+ </g>
+ <g color="var(--bloom)" stroke="var(--petal)" stroke-width=".9">
+  <use href="#sakura" transform="translate(60 58) rotate(34) scale(.94)"/>
+  <use href="#sakura" transform="translate(34 65) rotate(-24) scale(.75)"/>
+  <use href="#sakura" transform="translate(44 21) rotate(11) scale(.78)"/>
+  <use href="#sakura" transform="translate(96 81) rotate(-19) scale(.71)"/>
+  <use href="#sakura" transform="translate(139 53) rotate(19) scale(.6)"/>
+  <use href="#sakura" transform="translate(147 94) rotate(18) scale(.87)"/>
+  <use href="#sakura" transform="translate(38 122) rotate(52) scale(.62)"/>
+ </g>
+ <path fill="var(--petal)" d="M36 143Q42 145 38 156Q31 149 36 143M63 113Q70 110 75 119Q66 120 63 113M149 33Q140 39 139 28Q146 27 149 33M173 94Q178 84 189 88Q181 98 173 94Z"/>
+</g>
+<g id="torii">
+ <path fill="var(--red)" d="M-46 0L-37 -115H-28L-33 0ZM46 0L37 -115H28L33 0ZM-59 -84V-92H59V-84ZM-61 -105L-66 -115H66L61 -105Z"/>
+ <path fill="var(--ink)" d="M-76 -130Q0 -114 76 -130L66 -115Q0 -108 -66 -115ZM-48 0V-16H-32V0ZM48 0V-16H32V0ZM-6 -109H6V-92H-6Z"/>
+ <path stroke="var(--mist)" opacity=".62" stroke-width="1.6" d="M-65 -114Q0 -108 65 -114M-56 -90H55M32 -83L36 -19M-34 -83L-40 -19" fill="none"/>
+ <path fill="var(--sun)" d="M-2 -106H2V-96H-2Z"/>
+</g>
+<g id="japan-scene">
+ <path fill="var(--paper)" d="M0 0H540V286H0Z"/>
+ <use href="#stars"/>
+ <circle cx="293" cy="93" r="95" opacity="var(--night)" fill="url(#halo)"/>
+ <circle cx="293" cy="93" r="55" fill="var(--sun)"/>
+ <g opacity="var(--night)" fill="var(--paper)">
+  <path opacity=".13" d="M253 61Q261 55 274 64L280 76L270 81L268 96L254 99L251 90L243 85ZM313 54Q339 70 336 87L323 96L318 82L302 74Z"/>
+  <circle opacity=".09" cx="291" cy="88" r="7"/><circle opacity=".1" cx="280" cy="53" r="4"/>
+ </g>
+ <g stroke="var(--mist)" stroke-linecap="round" fill="none" opacity=".8">
+  <path d="M160 112H282M204 102H261M296 74H379M297 126H340M334 68H408" stroke-width="3"/>
+  <path d="M219 119H304M327 81H394M382 79H455M159 99H219M274 61H352"/>
+ </g>
+ <path fill="var(--far)" d="M127 185L203 150L243 159L303 129L340 153L453 108L517 132L550 116V220H134Z"/>
+ <path fill="var(--mid)" d="M180 199Q301 155 359 75L369 74L376 77L385 74L395 75Q443 138 558 183L546 216H176Z"/>
+ <path fill="var(--near)" d="M387 76Q448 149 556 190L540 203H282L368 108L375 83L378 136L396 168L382 121Z"/>
+ <path fill="var(--mist)" d="M292 137Q337 105 359 75L369 74L376 77L385 74L395 75Q417 105 443 120L410 106L431 130L392 93L399 114L387 105L383 133L377 91L365 114L367 96L330 139L346 111Z"/>
+ <path stroke="var(--mist)" stroke-width="2" fill="none" d="M334 144L306 165M352 136L339 151M424 132L461 156M393 129L400 145"/>
+ <path fill="var(--ink)" d="M110 196L235 160L284 180L314 171L362 185L388 180L417 184L476 165L514 143L547 137V204H110Z"/>
+ <path fill="var(--water)" d="M130 191H540V286H130Z"/>
+ <path d="M271 196H305M289 201H330M248 205H304M269 209H325M255 215H291M266 219H311M289 226H330M272 230H306M255 240H299" fill="none" stroke="var(--sun)" stroke-width="2"/>
+ <use href="#torii" transform="translate(432 215) scale(.74)"/>
+ <path d="M398 218H410L406 225L411 230H400L395 226ZM457 218H467L464 225L471 231H460L454 223Z" fill="var(--red)" opacity=".6"/>
+ <path fill="none" stroke="var(--mist)" opacity=".8" stroke-linecap="round" d="M231 196H338M381 198H395M452 203H494M341 215H408M421 218H487M394 223H429M309 232H359M465 213H492M260 244H352M222 219H258"/>
+ <use href="#sakura-spray" transform="translate(541 -15) scale(-1.05 1.05)"/>
+ <use href="#birds" transform="translate(204 63) scale(.59)" opacity="var(--day)"/>
+ <g color="var(--petal)">
+  <use href="#sakura-petal" transform="translate(352 32) rotate(-76) scale(.7)"/>
+  <use href="#sakura-petal" transform="translate(284 144) rotate(57) scale(.5)"/>
+  <use href="#sakura-petal" transform="translate(314 184) rotate(21) scale(.5)"/>
+  <use href="#sakura-petal" transform="translate(342 165) rotate(71) scale(.72)"/>
+  <use href="#sakura-petal" transform="translate(203 153) rotate(-30) scale(.64)"/>
+ </g>
+ <path fill="var(--near)" d="M148 287Q183 253 242 267T338 247Q374 211 421 241Q440 223 468 237Q520 176 568 205V291Z"/>
+ <path fill="var(--cloth)" d="M211 292Q258 248 305 269Q351 234 399 256Q410 241 443 248Q473 218 505 226Q530 194 551 195V299Z"/>
+ <use href="#grain"/>
+</g>
+<g id="japan-left">
+ <circle cx="43" cy="186" r="38" fill="var(--sun)" opacity=".8"/>
+ <path fill="var(--cloth)" d="M0 191Q40 164 83 227Q105 228 115 252L138 321H0Z"/>
+ <use href="#sakura" color="var(--petal)" transform="translate(29 111) rotate(-10) scale(.6)"/>
+ <use href="#sakura-petal" color="var(--petal)" transform="translate(55 82) rotate(40) scale(.6)"/>
+</g>
+<g id="japan-right">
+ <use href="#sakura-spray" transform="translate(139 -5) scale(-.84 .97)"/>
+ <use href="#sakura-petal" color="var(--petal)" transform="translate(48 163) rotate(-42) scale(.8)"/>
+ <use href="#sakura" color="var(--petal)" transform="translate(82 199) rotate(25) scale(.56)"/>
+ <path fill="var(--cloth)" d="M19 300Q45 265 75 270Q86 238 120 242V300Z"/>
+</g>
+
+<!-- Dancheong beams, sun and moon over the five peaks, red pine. -->
+<g id="kr-petal" stroke="var(--ink)" stroke-width="1.2">
+ <path fill="var(--leaf)" d="M0 -7L-10 -25Q-9 -34 0 -39Q9 -34 10 -25Z"/>
+ <path fill="var(--mist)" d="M0 -12Q-15 -28 0 -33Q15 -28 0 -12Z"/>
+ <path fill="var(--red)" d="M0 -13Q-10 -25 0 -30Q10 -25 0 -13Z"/>
+ <path fill="var(--gold)" d="M0 -15Q-7 -23 0 -26Q7 -23 0 -15Z"/>
+</g>
+<g id="kr-flower">
+ <circle r="39" fill="var(--near)" stroke="var(--gold)" stroke-width="2"/>
+ <g id="kr-half">
+  <use href="#kr-petal"/><use href="#kr-petal" transform="rotate(30)"/>
+  <use href="#kr-petal" transform="rotate(60)"/><use href="#kr-petal" transform="rotate(90)"/>
+  <use href="#kr-petal" transform="rotate(120)"/><use href="#kr-petal" transform="rotate(150)"/>
+ </g>
+ <use href="#kr-half" transform="rotate(180)"/>
+ <circle r="16" stroke="var(--ink)" fill="var(--gold)"/>
+ <circle r="13" fill="var(--red)" stroke="var(--mist)" stroke-width="1.4"/>
+ <circle r="9" stroke="var(--mist)" stroke-width="2.8" stroke-dasharray="2.35 2.36" fill="none"/>
+ <circle r="5" fill="var(--leaf)" stroke="var(--gold)" stroke-width="1.5"/>
+</g>
+<g id="korea-mark"><use href="#kr-flower" transform="scale(.49)"/></g>
+<g id="kr-beam">
+ <path d="M0 0H72V12H0Z" fill="var(--leaf)"/>
+ <path d="M0 1H72M0 11H72" stroke="var(--ink)" stroke-width="2"/>
+ <path d="M0 2H72M0 10H72" stroke="var(--gold)" stroke-width="1"/>
+ <path fill="var(--red)" stroke="var(--mist)" d="M-1 6L17 1L35 6L17 11ZM37 6L55 1L73 6L55 11Z"/>
+ <path fill="var(--gold)" d="M7 6L17 3L27 6L17 9ZM45 6L55 3L65 6L55 9Z"/>
+ <circle r="3" cx="36" cy="6" fill="var(--ink)"/><circle r="1.7" cx="36" cy="6" fill="var(--mist)"/>
+</g>
+<pattern id="korea-band" width="72" height="12" patternUnits="userSpaceOnUse">
+ <use href="#kr-beam"/>
+</pattern>
+<pattern id="korea-cloth" width="60" height="60" patternUnits="userSpaceOnUse">
+ <path stroke="var(--a)" fill="none" stroke-width="1.3" d="M5 0V60M55 0V60M0 5H60M0 55H60M5 30L30 5L55 30L30 55ZM5 20H20V5M40 5V20H55M55 40H40V55M20 55V40H5M20 20H40V40H20ZM0 0L60 60M60 0L0 60"/>
+ <circle cx="30" cy="30" r="5" fill="var(--bg)" stroke="var(--a)"/>
+</pattern>
+<g id="kr-peak">
+ <path fill="var(--far)" stroke="var(--ink)" stroke-width="1.8" d="M0 150L12 122L21 80L28 74L35 42L45 37L52 7L61 0L70 9L75 35L85 42L99 97L108 103L127 150Z"/>
+ <path fill="var(--mid)" d="M61 3L66 48L78 62L82 87L96 121L113 131L118 149H8L32 88L38 65L56 45Z"/>
+ <path fill="var(--near)" d="M59 49L64 82L78 93L79 112L97 149H25L43 110L45 81Z"/>
+ <path stroke="var(--mist)" stroke-width="1.5" opacity=".8" fill="none" d="M55 12L49 45L40 52L35 84L23 115M57 32L54 50L44 65L40 88M67 17L71 53L80 60L90 106L102 120M60 67L51 89L49 115L38 137"/>
+</g>
+<g id="kr-pine">
+ <path fill="var(--red)" stroke="var(--ink)" stroke-width="1.6" d="M-16 0C3 -22 -21 -52 -10 -73L-38 -86L-60 -117L-35 -92L-6 -86L10 -112L-12 -152L13 -133L17 -150L21 -125L45 -145L22 -110L15 -92L45 -100L85 -125L55 -95L11 -78Q-4 -70 4 -46L18 -60L61 -66L21 -52L5 -32L12 0Z"/>
+ <path fill="none" stroke="var(--gold)" stroke-width="1.5" d="M-8 -3Q-2 -10 -6 -37T-3 -73L14 -105M7 -84L37 -94M-9 -79L-31 -87"/>
+ <g id="kr-needles" fill="var(--ink)" stroke="var(--leaf)" stroke-width="1.6">
+  <path d="M-31 0C-37 -11 -28 -18 -21 -16C-21 -23 -12 -26 -6 -23C1 -31 15 -26 15 -17C28 -24 39 -5 28 0Z"/>
+  <path fill="none" stroke-width="1" d="M-24 -8L-11 -3L-18 -14M-10 -17L0 -4L-2 -20M6 -20L4 -4L14 -14M21 -11L13 -4L26 -7"/>
+ </g>
+ <use href="#kr-needles" transform="translate(-59 -112) rotate(12)"/>
+ <use href="#kr-needles" transform="translate(-9 -140) rotate(5) scale(1.05)"/>
+ <use href="#kr-needles" transform="translate(24 -149) rotate(-5) scale(1.27)"/>
+ <use href="#kr-needles" transform="translate(64 -118) rotate(-7) scale(1.22)"/>
+ <use href="#kr-needles" transform="translate(50 -61) rotate(6)"/>
+ <use href="#kr-needles" transform="translate(-31 -82) scale(.8)"/>
+</g>
+<g id="kr-roof">
+ <path d="M0 0H144V93H0Z" fill="var(--red)"/>
+ <path fill="var(--ink)" d="M12 32H132V93H12Z"/>
+ <path d="M17 37H127V93H17Z" fill="var(--windows)" opacity=".9"/>
+ <path fill="none" stroke="var(--ink)" stroke-width="2" d="M23 37V93M29 37V93M35 37V93M41 37V93M47 37V93M97 37V93M103 37V93M109 37V93M115 37V93M121 37V93M12 48H132M12 57H132M12 68H132M12 81H132"/>
+ <path d="M48 30H96V93H48Z" fill="var(--ink)"/>
+ <path d="M57 45H87V93H57Z" fill="var(--red)"/>
+ <path d="M61 50H70V77H61ZM74 50H83V77H74Z" fill="var(--gold)"/>
+ <path d="M-12 11H156V33H-12Z" stroke="var(--ink)" stroke-width="3" fill="var(--leaf)"/>
+ <g transform="translate(-10 16) scale(.76 1)">
+  <use href="#kr-beam"/><use href="#kr-beam" x="72"/><use href="#kr-beam" x="144"/>
+ </g>
+ <path fill="var(--near)" d="M-35 -13Q-5 -3 25 -45L32 -55Q77 -50 112 -55L119 -45Q145 -5 179 -13L168 2H-25Z"/>
+ <path stroke="var(--far)" stroke-width="2" fill="none" d="M29 -43L6 -3M37 -43L24 -3M45 -43L38 -3M54 -43L51 -3M64 -43V-3M73 -43V-3M82 -43V-3M92 -43L95 -3M102 -43L110 -3M112 -43L127 -3M115 -43L141 -3"/>
+ <path d="M17 -59Q71 -51 127 -59L120 -49Q71 -43 23 -49ZM-44 -19Q4 -1 188 -17L163 9Q70 21 -20 9Z" fill="var(--ink)"/>
+ <path stroke="var(--gold)" stroke-width="2" fill="none" d="M-39 -12Q35 8 182 -11M-22 4Q64 15 166 4M20 -54Q71 -47 125 -54"/>
+ <path stroke="var(--leaf)" stroke-width="6" stroke-dasharray="5 6" fill="none" d="M-26 -4Q64 11 173 -5"/>
+ <use href="#kr-flower" transform="translate(3 23) scale(.39)"/>
+ <use href="#kr-flower" transform="translate(71 23) scale(.39)"/>
+ <use href="#kr-flower" transform="translate(141 23) scale(.39)"/>
+ <path d="M-10 93H154V101H-10Z" fill="var(--ink)" stroke="var(--gold)" stroke-width="1.7"/>
+</g>
+<g id="korea-scene">
+ <path fill="var(--paper)" d="M0 0H540V286H0Z"/>
+ <use href="#stars"/>
+ <circle cx="243" cy="76" r="32" fill="var(--sun)"/>
+ <circle cx="427" cy="55" r="48" opacity="var(--night)" fill="url(#halo)"/>
+ <circle cx="427" cy="55" r="23" fill="#fff9d8"/>
+ <path d="M160 112H258M197 117H228M360 77H440M392 83H460" stroke="var(--mist)" stroke-width="3" stroke-linecap="round"/>
+ <use href="#kr-peak" transform="translate(145 81) scale(1 .96)"/>
+ <use href="#kr-peak" transform="translate(215 64) scale(.98 1.1)"/>
+ <use href="#kr-peak" transform="translate(264 22) scale(1.22 1.28)"/>
+ <use href="#kr-peak" transform="translate(338 86) scale(.95 .91)"/>
+ <use href="#kr-peak" transform="translate(395 99) scale(1.1 .85)"/>
+ <path fill="var(--water)" d="M123 208Q200 167 316 200T540 192V290H123Z"/>
+ <path fill="var(--near)" d="M194 204L244 190L293 205L339 198L390 203L453 180L540 203V237L403 230L326 223Z"/>
+ <use href="#kr-roof" transform="translate(331 147) scale(.71)"/>
+ <use href="#kr-pine" transform="translate(496 226) scale(1.01 1.1)"/>
+ <use href="#kr-pine" transform="translate(279 213) scale(.53 .47)"/>
+ <path fill="var(--ink)" d="M282 225Q300 204 344 216L451 215Q505 193 558 183L546 273L487 257L468 232L349 227Z"/>
+ <path fill="var(--leaf)" d="M365 226L489 221L533 211L541 219L470 230Z"/>
+ <path stroke="var(--mist)" stroke-width="1.7" opacity=".78" fill="none" d="M189 222H311M324 230H461M244 232H309M277 241H384M411 237H463M229 250H326M347 251H412M304 261H370M415 262H536M220 271H403"/>
+ <path fill="var(--near)" d="M291 286Q325 264 376 272T454 249Q500 210 543 231V286Z"/>
+ <path d="M367 279Q415 285 451 255T544 235M407 282Q435 279 466 255T533 241M456 280Q497 248 548 248" fill="none" stroke="var(--leaf)" stroke-width="3"/>
+ <path stroke="var(--windows)" opacity="var(--night)" stroke-linecap="round" stroke-width="2.1" d="M346 228H367M392 231H418M368 234H389M354 240H374M396 245H403M364 248H399M378 253H390M348 256H369M360 260H380"/>
+ <use href="#grain"/>
+</g>
+<g id="korea-left">
+ <use href="#kr-flower" transform="translate(-3 291) scale(2.84)"/>
+ <use href="#kr-pine" transform="translate(25 180) scale(.87 .83)"/>
+</g>
+<g id="korea-right">
+ <use href="#kr-flower" transform="translate(121 3) scale(2.74)"/>
+ <use href="#kr-peak" transform="translate(25 167) scale(.98 .92)" opacity=".84"/>
+ <use href="#kr-peak" transform="translate(1 220) scale(.78 .56)"/>
+ <path d="M38 296H118" fill="none" stroke="var(--trim)" stroke-width="4"/>
+</g>
+
+<!-- Đông Sơn bronze motifs, a sailing boat and lotus flowers. -->
+<pattern id="viet-band" width="36" height="12" patternUnits="userSpaceOnUse">
+ <path fill="var(--a)" d="M0 0H36V12H0Z"/>
+ <path stroke="var(--bg)" stroke-width="1" fill="none" d="M0 1H36M0 11H36M0 10L6 2L12 10L18 2L24 10L30 2L36 10M4 10L6 7L8 10M16 10L18 7L20 10M28 10L30 7L32 10"/>
+ <circle r="1.2" fill="var(--bg)" cx="12" cy="4"/><circle r="1.2" fill="var(--bg)" cx="24" cy="4"/>
+ <circle r="1.2" fill="var(--bg)" cy="4"/><circle r="1.2" fill="var(--bg)" cx="36" cy="4"/>
+</pattern>
+<pattern id="viet-cloth" width="64" height="84" patternUnits="userSpaceOnUse">
+ <g id="vn-weave" fill="none" stroke="var(--trim)" stroke-width="1.25">
+  <path d="M0 -39Q0 -25 19 -15Q43 1 11 22Q1 28 0 39Q-1 28 -11 22Q-43 1 -19 -15Q0 -25 0 -39ZM0 -25Q-7 -4 0 9Q7 -4 0 -25ZM0 12Q-14 3 -14 -11Q-6 -6 -5 1M0 12Q14 3 14 -11Q6 -6 5 1M0 14Q-17 13 -20 1L-14 3M0 14Q17 13 20 1L14 3"/>
+  <circle r="2" cy="20"/>
+ </g>
+ <use href="#vn-weave" x="32" y="42"/><use href="#vn-weave" x="64"/>
+ <use href="#vn-weave" y="84"/><use href="#vn-weave" x="64" y="84"/>
+</pattern>
+<g id="lac-bird" fill="currentColor">
+ <path d="M-23 0L-13 -2L-10 -5L-9 -2L-4 -1L8 -10L6 -6L11 -7L2 0L16 -2L21 -4L17 2L5 3L13 7L19 7L14 10L2 5L-5 4L-11 0Z"/>
+</g>
+<g id="bronze" fill="none" stroke="currentColor">
+ <circle r="98" stroke-width="2.5"/><circle r="94"/><circle r="89" stroke-width="5" stroke-dasharray="2 3.59"/>
+ <circle r="84"/><circle r="61"/><circle r="58" stroke-width="2"/>
+ <circle r="52" stroke-width="6" stroke-dasharray="1.55 3.55"/><circle r="46"/>
+ <g id="vn-quarter" stroke="none">
+  <use href="#lac-bird" y="-72"/><use href="#lac-bird" transform="rotate(30) translate(0 -72)"/><use href="#lac-bird" transform="rotate(60) translate(0 -72)"/>
+  <path fill="currentColor" d="M-5 -14L0 -44L5 -14L22 -37L13 -10L37 -22L16 -4L18 5L4 13L-8 9Z"/>
+ </g>
+ <use href="#vn-quarter" transform="rotate(90)"/><use href="#vn-quarter" transform="rotate(180)"/><use href="#vn-quarter" transform="rotate(270)"/>
+ <path d="M-44 0L0 -7L44 0L0 7Z" stroke="none" fill="currentColor"/>
+</g>
+<g id="lotus-petal">
+ <path fill="var(--petal)" d="M0 0Q-25 -18 0 -55Q25 -18 0 0Z"/>
+ <path fill="var(--bloom)" d="M0 -3Q-18 -16 0 -45Q18 -16 0 -3Z"/>
+ <path stroke="var(--petal)" stroke-width=".8" fill="none" d="M0 -9V-38M-3 -10L-6 -28M3 -10L6 -28"/>
+</g>
+<g id="lotus-flower" stroke="var(--trim)" stroke-width="1.1">
+ <use href="#lotus-petal" transform="rotate(-35) scale(1.05)"/><use href="#lotus-petal" transform="rotate(35) scale(1.05)"/>
+ <use href="#lotus-petal" transform="scale(1.12)"/>
+ <use href="#lotus-petal" transform="rotate(-64) scale(.92 1.1)"/><use href="#lotus-petal" transform="rotate(64) scale(.92 1.1)"/>
+ <use href="#lotus-petal" transform="rotate(-34) scale(.76)"/><use href="#lotus-petal" transform="rotate(34) scale(.76)"/>
+ <use href="#lotus-petal" transform="scale(.67 .57)"/>
+ <use href="#lotus-petal" transform="rotate(-89) scale(.75 .83)"/><use href="#lotus-petal" transform="rotate(89) scale(.75 .83)"/>
+ <path stroke="var(--gold)" d="M-12 0Q0 14 12 0Z" fill="var(--leaf)"/>
+</g>
+<g id="viet-mark"><use href="#lotus-flower" transform="translate(0 10) scale(.35 .45)" stroke-width="3"/></g>
+<g id="vn-island">
+ <path fill="currentColor" d="M0 120L8 103L12 102L20 83L18 76L22 56L30 51L32 30L41 9L55 6L58 0L69 2L77 17L80 57L85 55L89 34L98 31L106 39L109 68L120 81L123 113L130 120Z"/>
+ <path fill="var(--mist)" opacity=".27" d="M21 98L29 69L32 90L38 53L40 72L49 23L61 10L53 72L52 50L44 81L40 79L35 106ZM91 48L95 39L101 53L98 48L99 72L93 62L91 87L85 95Z"/>
+</g>
+<g id="vn-sail" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round">
+ <path fill="var(--red)" d="M0 0L-9 -102Q18 -98 42 -63Q51 -25 39 -5Z"/>
+ <path fill="var(--gold)" opacity=".45" d="M3 -5L-5 -97Q23 -85 36 -64Q43 -24 34 -9Z"/>
+ <path fill="none" stroke="var(--ink)" d="M-8 -87L18 -84M-7 -74L33 -72M-5 -61L43 -60M-4 -48L45 -48M-3 -36L46 -37M-2 -23L45 -26M-1 -11L43 -16"/>
+ <path fill="none" stroke="var(--gold)" stroke-width="1.2" d="M-8 -86L18 -83M-6 -73L33 -71M-5 -60L43 -59M-4 -47L45 -47M-3 -35L46 -36M-2 -22L45 -25M-1 -10L43 -15"/>
+</g>
+<g id="bay-boat">
+ <path d="M-82 -13Q-17 1 75 -13L53 8H-54Z" fill="var(--ink)"/>
+ <path d="M-73 -8Q-21 2 65 -7" stroke="var(--gold)" stroke-width="1.7" fill="none"/>
+ <path d="M-73 -10L-24 -100L-17 -9M13 -10V-133L65 -8" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+ <use href="#vn-sail" transform="translate(14 -18) scale(1.04 1.08)"/>
+ <use href="#vn-sail" transform="translate(-41 -19) scale(.92 .78)"/>
+ <path d="M-47 -5V-17H42V-5ZM-52 -17L-41 -24H35L47 -17Z" fill="var(--ink)"/>
+ <path stroke="var(--gold)" stroke-width="5" stroke-dasharray="5 6" d="M-42 -12H43"/>
+ <path d="M13 -133L-7 -127L13 -125Z" fill="var(--red)"/>
+</g>
+<g id="vn-light">
+ <circle r="23" cy="-6" fill="url(#halo)"/>
+ <path d="M-12 -7L0 -3L12 -7L7 0H-7Z" fill="var(--red)" stroke="var(--gold)"/>
+ <path d="M0 -16Q6 -8 0 -6Q-6 -8 0 -16Z" fill="#fff5c3"/>
+ <path d="M-8 3H8M-5 6H2M-2 9H5M-1 13H1" stroke="var(--gold)" stroke-width="1.5"/>
+</g>
+<g id="viet-scene">
+ <path fill="var(--paper)" d="M0 0H540V286H0Z"/>
+ <circle cx="336" cy="91" r="115" fill="url(#halo)"/>
+ <circle cx="336" cy="91" r="76" fill="var(--sun)"/>
+ <use href="#bronze" transform="translate(336 91) scale(.745)" color="var(--paper)" opacity=".85"/>
+ <use href="#stars"/>
+ <use href="#vn-island" color="var(--far)" transform="translate(121 111) scale(1.1 .57)"/>
+ <use href="#vn-island" color="var(--far)" transform="translate(314 122) scale(1.23 .49)"/>
+ <use href="#vn-island" color="var(--mid)" transform="translate(196 89) scale(1.09 .78)"/>
+ <use href="#vn-island" color="var(--mid)" transform="translate(398 46) scale(1.5 1.16)"/>
+ <use href="#vn-island" color="var(--near)" transform="translate(464 100) scale(1.13 .8)"/>
+ <path d="M116 185L540 177V286H116Z" fill="var(--water)"/>
+ <path d="M116 185L540 177V286H116Z" fill="url(#shade)" opacity=".48"/>
+ <g fill="none" stroke="var(--mist)" stroke-linecap="round">
+  <path d="M230 184H358M278 190H310M260 197H324M468 191H522M241 211H294M289 217H451M313 221H371M329 228H408M245 238H290M362 247H458M199 254H271" opacity=".8"/>
+  <path d="M311 193H351M296 202H320M301 206H368M277 214H319M308 224H347M296 232H359M320 242H351M308 252H367" stroke-width="2.4"/>
+ </g>
+ <g opacity="var(--night)">
+  <use href="#vn-light" transform="translate(259 223) scale(.65)"/>
+  <use href="#vn-light" transform="translate(305 245) scale(1.05)"/>
+  <use href="#vn-light" transform="translate(460 202) scale(.55)"/>
+ </g>
+ <use href="#bay-boat" transform="translate(383 205) scale(.88 .92)"/>
+ <use href="#lac-bird" transform="translate(211 63) rotate(-12) scale(.92)" color="var(--birds)"/>
+ <use href="#lac-bird" transform="translate(254 40) rotate(-12) scale(.58)" color="var(--birds)"/>
+ <path d="M324 289C358 267 390 251 458 251C476 229 506 215 540 222V286Z" fill="var(--near)"/>
+ <g fill="var(--leaf)" stroke="var(--gold)" stroke-width="1.3">
+  <path d="M362 286C383 233 468 250 489 286ZM438 278C452 212 515 193 550 198V285Z"/>
+  <path fill="none" d="M486 277L540 235M487 284L524 272M434 278L383 266M420 280L402 282"/>
+ </g>
+ <use href="#lotus-flower" transform="translate(475 265) scale(1.04 1.21)"/>
+ <use href="#lotus-flower" transform="translate(388 276) scale(.62 .64)"/>
+ <use href="#grain"/>
+</g>
+<g id="viet-left">
+ <use href="#bronze" transform="translate(-3 45) scale(1.04)" color="var(--trim)" opacity=".8"/>
+ <use href="#lac-bird" transform="translate(62 145) rotate(-17) scale(-.91 .91)" color="var(--trim)"/>
+ <use href="#lotus-flower" transform="translate(31 267) scale(1.24 1.44)"/>
+ <path d="M9 281H61M45 287H99M65 276H111" stroke="var(--trim)" stroke-width="1.3"/>
+</g>
+<g id="viet-right">
+ <use href="#bronze" transform="translate(126 257) scale(1.1)" color="var(--trim)" opacity=".8"/>
+ <use href="#lac-bird" transform="translate(36 153) rotate(12) scale(.76)" color="var(--trim)"/>
+ <use href="#lotus-flower" transform="translate(75 104) scale(1.22 1.31)"/>
+ <path d="M22 117H87M61 125H117M90 114H103" stroke="var(--trim)" stroke-width="1.3"/>
+</g>
+
+</defs></svg>
+<svg class="fabric" aria-hidden="true"><rect width="100%" height="100%"/></svg>
 <template id="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 286" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
 <defs>
  <linearGradient id="stone" x2="0.08" y2="1"><stop stop-color="var(--ink)"/><stop offset="1" stop-color="var(--paper)" stop-opacity=".12"/></linearGradient>
@@ -550,6 +1146,55 @@ function jitenWord(text){
   return '<a class="sourceLink" href="https://jitenon.com/search/['+encodeURIComponent(spelling)+']%20%23words" rel="noopener noreferrer" target="_blank">Jiten Online · '+esc(spelling)+' ↗</a>';
 }
 
+// The original keys are also persisted by older web and Flutter installations.
+const themePairs=[
+  ['',      'Обычная', 'light',      'dark'],
+  ['china', 'Китай',   'china',      'china-dark'],
+  ['japan', 'Япония',  'japan',      'japan-dark'],
+  ['korea', 'Корея',   'korea',      'korea-dark'],
+  ['viet',  'Вьетнам', 'viet-light', 'viet']
+];
+const themes=Object.fromEntries(themePairs.flatMap(([culture,label,light,dark])=>
+  [[light,{culture,label,dark:false}],[dark,{culture,label,dark:true}]]
+));
+
+const artBoxes={scene:'0 0 540 286',mark:'-20 -20 40 40',left:'0 0 120 300',right:'0 0 120 300'};
+function ornament(piece){
+  const culture=themes[user.theme].culture;
+  const align=piece==='scene'?'xMidYMid slice':piece==='left'?'xMinYMax meet':'xMaxYMin meet';
+  return '<svg class="ornament '+piece+'" viewBox="'+artBoxes[piece]+'" preserveAspectRatio="'+align+'" aria-hidden="true">'+
+    '<use data-piece="'+piece+'"'+(culture?' href="#'+culture+'-'+piece+'"':'')+'/></svg>';
+}
+function applyTheme(root){
+  const {culture,dark}=themes[user.theme];
+  user.dark=dark;
+  root.dataset.theme=user.theme;
+  root.classList.toggle('dark',dark);
+  root.toggleAttribute('data-plain',!user.decor);
+  if((root.dataset.culture||'')!==culture){
+    if(culture)root.dataset.culture=culture;
+    else delete root.dataset.culture;
+    // Keep focus, scroll, the active word filter and any open search intact.
+    for(const node of document.querySelectorAll('use[data-piece]')){
+      if(culture)node.setAttribute('href','#'+culture+'-'+node.dataset.piece);
+      else node.removeAttribute('href');
+    }
+  }
+}
+function themeChoices(){
+  return '<div class="themes" role="group" aria-label="Темы оформления">'+
+    Object.entries(themes).map(([id,{culture,label,dark}])=>{
+      const selected=user.theme===id;
+      const tone=dark?'Тёмная':'Светлая';
+      const preview='<svg aria-hidden="true" viewBox="242 0 298 286" preserveAspectRatio="xMidYMid slice">'+
+        '<use href="#'+(culture||'neutral')+'-scene"/></svg>';
+      return '<button type="button" class="themeChoice" data-a="theme" data-v="'+id+'" data-theme="'+id+
+        '" aria-pressed="'+selected+'" aria-label="'+label+' — '+tone.toLowerCase()+'">'+
+        preview+'<span><b>'+label+'</b><small>'+tone+'</small></span>'+
+        (selected?icon('check'):'')+'</button>';
+    }).join('')+'</div>';
+}
+
 // Character page. Keep exact glyphs separate from the language used to search for words.
 const regionLanguage={c:'z',t:'z',h:'z',j:'j',o:'j',k:'k',v:'v',n:'v'};
 const shortLang={z:'ZH',j:'JA',k:'KO',v:'VI'};
@@ -562,13 +1207,6 @@ function strokeCount(n){
 function choices(items,action,selected,cl=''){
   return Object.entries(items).map(([v,label])=>btn(action,esc(label),v,cl+(selected===v?' selected':'')))
     .join('');
-}
-function themeChoices(){
-  return '<div class="themes">'+Object.entries(themes).map(([k,name])=>{
-    const checked=user.theme===k;
-    return btn('theme','<span class="swatch" data-theme="'+k+'"><i></i><i></i><i></i></span><span>'+name+'</span>'+(checked?icon('check'):''),
-      k,'secondary'+(checked?' selected':''));
-  }).join('')+'</div>';
 }
 function readingRows(d){
   return [...user.order].map(l=>{
@@ -603,14 +1241,14 @@ function information(d,f){
   const fact=(l,v)=>'<div class="fact"><dt>'+l+'</dt><dd>'+(v||'Нет данных')+'</dd></div>';
   return '<aside class="facts rail" id="facts"><div class="paperPanel"><h2>'+icon('grid')+'Сведения</h2><dl>'+
     fact('Unicode','<code>'+code(f.g)+'</code>')+fact(f.keys.length>1?'Ключи':'Ключ',keys)+fact('Число черт',f.n)+
-    fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>Варианты написания</h2>'+
+    fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>'+ornament('mark')+'Варианты написания</h2>'+
     variants+'</div>'+dictionaryLink((f.r==='o'?f:d.forms.find(x=>x.r==='j')||f).g)+'<details class="references"><summary>Источники и этимология</summary>'+sources(d)+
     '<p>Этимология — '+esc(d.etymology||'нет данных')+'</p></details></aside>';
 }
 function senses(d,f){
   const lines=(user.meaningLang==='en'&&d.en?null:d.senses)||[{meaning:gloss(d),examples:[]}];
   const lang=regionLanguage[f.r];
-  return '<section class="senses"><h2>Значения и примеры</h2>'+languageSwitch(d)+lines.map(({meaning,examples},i)=>{
+  return '<section class="senses"><h2>'+ornament('mark')+'Значения и примеры</h2>'+languageSwitch(d)+lines.map(({meaning,examples},i)=>{
     const example=examples.find(e=>e.lang===lang&&e.forms.some(x=>x.includes(f.g)))||
       examples.find(e=>e.lang===lang)||examples.find(e=>e.forms.some(x=>x.includes(f.g)))||examples[0];
     let phrase='';
@@ -628,7 +1266,7 @@ function details(d,f){
   const paths=d.paths?.[f.g];
   const strokesButton=paths?btn('strokes',icon('play')+'Порядок черт','','strokeLink'):'';
   const jumps='<div class="jumps">'+[['readings','Чтения'],['variants','Варианты'],['words','Слова']].map(([v,t])=>btn('jump',t,v,'chip')).join('')+'</div>';
-  const plate='<div class="plate">'+(user.decor?'<div class="motif" aria-hidden="true">'+$('#motifs').innerHTML+'</div>':'')+
+  const plate='<div class="plate">'+ornament('left')+ornament('right')+
     '<div class="practice"><h1>'+han(f.g,f.r,'big')+'<i aria-hidden="true"></i></h1></div><div class="plateLabel">'+regions[f.r][0]+' · '+formTitle(d,f)+'</div>'+strokesButton+'</div>';
   const readings='<aside class="readings rail" id="readings"><div class="paperPanel"><h2>'+icon('sound')+'Чтения</h2>'+
     (user.readings?readingRows(d):btn('showReadings','Показать чтения','','action'))+'</div></aside>';
@@ -701,7 +1339,6 @@ const langs={z:'Китайский',j:'Японский',k:'Корейский',
 const tags={z:'zh-CN',j:'ja',k:'ko',v:'vi'};
 const regions={c:['Китай','Упрощённое','zh-CN'],t:['Тайвань','Традиционное','zh-TW'],h:['Гонконг','Традиционное','zh-HK'],j:['Япония','Современное','ja'],o:['Япония','Кюдзитай','ja'],k:['Корея','Ханча','ko'],v:['Вьетнам','Chữ Hán','vi'],n:['Вьетнам','Chữ Nôm','vi'],u:['Unicode','Без региона','und']};
 const names={same:'Совпадение',partial:'Частичное совпадение',false:'Возможные ложные друзья',unknown:'Не проверено'};
-const themes={light:'Светлая',dark:'Тёмная',china:'Китайская',japan:'Японская',korea:'Корейская',viet:'Вьетнамская'};
 const icons={
  palette:'M12 3a9 9 0 1 0 0 18c1.7 0 2.4-1.6 1.4-3-1.4-2 .2-3.8 2.3-3.8H18C24 14.2 21.3 3 12 3Z M7 11h.5M10 7.7h.5M15 8h.5M17.5 11h.5',
  sound:'M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4',
@@ -794,7 +1431,7 @@ const pack=x=>JSON.stringify(x);
 const key=x=>pack(x.slice(0,2));
 const starred=x=>user.stars.some(s=>key(s)===key(x));
 const star=x=>ib('star','heart',starred(x)?'Убрать из избранного':'В избранное',pack(x),starred(x)?'saved':'');
-const section=(label,content='',tail='')=>'<section><div class="section"><h2>'+esc(label)+'</h2>'+tail+'</div>'+content+'</section>';
+const section=(label,content='',tail='')=>'<section><div class="section"><h2>'+ornament('mark')+esc(label)+'</h2>'+tail+'</div>'+content+'</section>';
 const empty=(text,sub='')=>'<div class="empty"><b>'+esc(text)+'</b><p>'+esc(sub)+'</p></div>';
 function toast(s){$('#toast').textContent=s;$('#toast').className='show';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').className='',2100)}
 function fail(e){console.error(e);toast('Не удалось выполнить действие. Проверьте данные.')}
@@ -804,16 +1441,21 @@ function save(){
 }
 function style(){
   const root=document.documentElement;
-  root.dataset.theme=user.theme;root.classList.toggle('dark',user.dark);
+  applyTheme(root);
   root.style.fontSize=user.size+'%';root.style.setProperty('--scale',user.scale/100);
-  document.querySelector('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--bg');
+  const meta=document.querySelector('meta[name=theme-color]');
+  const background=getComputedStyle(root).getPropertyValue('--bg').trim();
+  if(meta.content!==background){
+    meta.content=background;
+    if(!local)window.Siyu.postMessage(JSON.stringify({action:'appearance',rgb:parseInt(background.slice(1),16),dark:user.dark}));
+  }
 }
 const pages={home:['search','Поиск'],catalog:['grid','Знаки'],compare:['compare','Сравнение'],library:['book','Библиотека'],settings:['settings','Настройки']};
 function chrome(){
   const p=st.page, active=p==='detail'?stack[0]?.page||'home':p;
   const nav=Object.entries(pages).map(([v,[k,t]])=>btn('page',icon(k)+'<span>'+t+'</span>',v,active===v?'on':'')).join('');
   const brand='<div class="brand"><svg viewBox="0 0 40 40" width="38" height="38"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--a)"/><g stroke="white" fill="none" stroke-width="2.1" stroke-linejoin="round"><path d="M7 11Q16 10 20 15Q24 10 33 11V28Q25 27 20 31Q15 27 7 28Z M20 15V31 M11 16Q14 16 16 18 M24 18Q26 16 29 16 M11 21Q14 21 16 23M24 23Q26 21 29 21"/></g></svg><strong lang="zh">四语</strong><span>Словарь</span></div>';
-  $('#head').innerHTML='<div class="bar">'+(p==='detail'?'<div class="row">'+ib('back','back','Назад')+'<b>'+(st.x[0].startsWith('w:')?'Слово':'Иероглиф')+'</b></div>':brand)+'<div class="desktop">'+nav+'</div><div class="row">'+ib('palette','palette','Оформление')+(p==='detail'?ib('note','pen','Заметка и коллекции')+star(st.x):ib('history','history','История')+ib('favorites','heart','Избранное'))+'</div></div>';
+  $('#head').innerHTML='<svg class="ribbon" aria-hidden="true"><rect width="100%" height="100%"/></svg><div class="bar">'+(p==='detail'?'<div class="row">'+ib('back','back','Назад')+'<b>'+(st.x[0].startsWith('w:')?'Слово':'Иероглиф')+'</b></div>':brand)+'<div class="desktop">'+nav+'</div><div class="row">'+ib('palette','palette','Оформление')+(p==='detail'?ib('note','pen','Заметка и коллекции')+star(st.x):ib('history','history','История')+ib('favorites','heart','Избранное'))+'</div></div>';
   $('#nav').innerHTML=nav;
 }
 function go(state,push=true){
@@ -853,7 +1495,7 @@ function result(d,q='',o={},x=null){
 }
 function hero(){
   const f=day.forms[0];
-  return '<div class="hero">'+(user.decor?$('#art').innerHTML:'')+btn('open','<span class="eyebrow">'+icon('sun')+' Иероглиф дня</span>'+han(f.g,f.r,'daily')+'<span class="daycaption">'+esc(day.read[0].split(' ')[0])+' <em>·</em> '+esc(day.ru)+'</span>',pack(ref(day,f)),'dayButton')+star(ref(day,f))+'</div>';
+  return '<div class="hero">'+$('#art').innerHTML+ornament('scene')+btn('open','<span class="eyebrow">'+icon('sun')+' Иероглиф дня</span>'+han(f.g,f.r,'daily')+'<span class="daycaption">'+esc(day.read[0].split(' ')[0])+' <em>·</em> '+esc(day.ru)+'</span>',pack(ref(day,f)),'dayButton')+star(ref(day,f))+'</div>';
 }
 async function home(){
   const cmp=st.page==='compare';
@@ -925,7 +1567,7 @@ function word(d){
   const heading=d.ru||d.en||d.zh?gloss(d).split('\n')[0]:single?langs[d.items[0].lang]:'Сопоставление по написанию';
   const meaning=heading.length>150?heading.slice(0,147)+'…':heading;
   const comparison=single?'':section('Соответствие','<b class="badge '+esc(status)+'">'+esc(status==='confirmed'?'Ложные друзья · подтверждено':names[status]||names.unknown)+'</b><p>'+esc(d.note)+'</p>'+(d.status==='false'?btn('confirm',user.votes[d.id]?'Снять подтверждение':'Подтвердить различие','','secondary'):''));
-  return '<div><div class="wordTitle"><div class="han">'+esc(d.base)+'</div><h1>'+esc(meaning)+'</h1><small>'+esc(d.pos)+'</small>'+languageSwitch(d)+'</div>'+
+  return '<div><div class="wordTitle">'+ornament('mark')+'<div class="han">'+esc(d.base)+'</div><h1>'+esc(meaning)+'</h1><small>'+esc(d.pos)+'</small>'+languageSwitch(d)+'</div>'+
     (parts?section('Разбор слова',parts):'')+comparison+'</div><div>'+section(single?'Словарная статья':'Сравнение языков',rows)+
     (d.example?section('Примеры','<p class="meaning">'+esc(d.example)+'</p>'):'')+sources(d)+'</div>';
 }
@@ -1063,7 +1705,8 @@ async function action(a,v){
     case 'reset':modal.close();st.filters={};st.lang='';st.limit=30;render();break;
     case 'palette':popup('Оформление',themeChoices());break;
     case 'theme':
-      user.theme=v;user.dark=v==='dark';save();modal.close();
+      if(!Object.hasOwn(themes,v))break;
+      user.theme=v;user.dark=themes[v].dark;save();modal.close();
       if(st.page==='settings')render();else style();
       break;
     case 'order':user.order=v+user.order.replace(v,'');save();render();break;
@@ -1132,8 +1775,9 @@ async function start(){
   if(local){try{stored=localStorage.getItem('siyu1')}catch{}}
   else {const info=await native('init');stored=info.body;window.recordCount=info.count}
   if(stored)Object.assign(user,JSON.parse(stored));
-  if(user.dark)user.theme='dark';
-  if(!Object.hasOwn(themes,user.theme))user.theme='light';
+  if(!Object.hasOwn(themes,user.theme)||(user.theme==='light'&&user.dark)){
+    user.theme=user.dark?'dark':'light';
+  }
   const today=new Date();
   const dayIndex=Math.floor(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/86400000);
   day=await get('c:'+['山','月','學','龍','日','風','水','火','森','花','心','雪','木','海'][dayIndex%14]);

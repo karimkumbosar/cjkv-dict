@@ -6,7 +6,6 @@ const langs={z:'Китайский',j:'Японский',k:'Корейский',
 const tags={z:'zh-CN',j:'ja',k:'ko',v:'vi'};
 const regions={c:['Китай','Упрощённое','zh-CN'],t:['Тайвань','Традиционное','zh-TW'],h:['Гонконг','Традиционное','zh-HK'],j:['Япония','Современное','ja'],o:['Япония','Кюдзитай','ja'],k:['Корея','Ханча','ko'],v:['Вьетнам','Chữ Hán','vi'],n:['Вьетнам','Chữ Nôm','vi'],u:['Unicode','Без региона','und']};
 const names={same:'Совпадение',partial:'Частичное совпадение',false:'Возможные ложные друзья',unknown:'Не проверено'};
-const themes={light:'Светлая',dark:'Тёмная',china:'Китайская',japan:'Японская',korea:'Корейская',viet:'Вьетнамская'};
 const icons={
  palette:'M12 3a9 9 0 1 0 0 18c1.7 0 2.4-1.6 1.4-3-1.4-2 .2-3.8 2.3-3.8H18C24 14.2 21.3 3 12 3Z M7 11h.5M10 7.7h.5M15 8h.5M17.5 11h.5',
  sound:'M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4',
@@ -99,7 +98,7 @@ const pack=x=>JSON.stringify(x);
 const key=x=>pack(x.slice(0,2));
 const starred=x=>user.stars.some(s=>key(s)===key(x));
 const star=x=>ib('star','heart',starred(x)?'Убрать из избранного':'В избранное',pack(x),starred(x)?'saved':'');
-const section=(label,content='',tail='')=>'<section><div class="section"><h2>'+esc(label)+'</h2>'+tail+'</div>'+content+'</section>';
+const section=(label,content='',tail='')=>'<section><div class="section"><h2>'+ornament('mark')+esc(label)+'</h2>'+tail+'</div>'+content+'</section>';
 const empty=(text,sub='')=>'<div class="empty"><b>'+esc(text)+'</b><p>'+esc(sub)+'</p></div>';
 function toast(s){$('#toast').textContent=s;$('#toast').className='show';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').className='',2100)}
 function fail(e){console.error(e);toast('Не удалось выполнить действие. Проверьте данные.')}
@@ -109,16 +108,21 @@ function save(){
 }
 function style(){
   const root=document.documentElement;
-  root.dataset.theme=user.theme;root.classList.toggle('dark',user.dark);
+  applyTheme(root);
   root.style.fontSize=user.size+'%';root.style.setProperty('--scale',user.scale/100);
-  document.querySelector('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--bg');
+  const meta=document.querySelector('meta[name=theme-color]');
+  const background=getComputedStyle(root).getPropertyValue('--bg').trim();
+  if(meta.content!==background){
+    meta.content=background;
+    if(!local)window.Siyu.postMessage(JSON.stringify({action:'appearance',rgb:parseInt(background.slice(1),16),dark:user.dark}));
+  }
 }
 const pages={home:['search','Поиск'],catalog:['grid','Знаки'],compare:['compare','Сравнение'],library:['book','Библиотека'],settings:['settings','Настройки']};
 function chrome(){
   const p=st.page, active=p==='detail'?stack[0]?.page||'home':p;
   const nav=Object.entries(pages).map(([v,[k,t]])=>btn('page',icon(k)+'<span>'+t+'</span>',v,active===v?'on':'')).join('');
   const brand='<div class="brand"><svg viewBox="0 0 40 40" width="38" height="38"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--a)"/><g stroke="white" fill="none" stroke-width="2.1" stroke-linejoin="round"><path d="M7 11Q16 10 20 15Q24 10 33 11V28Q25 27 20 31Q15 27 7 28Z M20 15V31 M11 16Q14 16 16 18 M24 18Q26 16 29 16 M11 21Q14 21 16 23M24 23Q26 21 29 21"/></g></svg><strong lang="zh">四语</strong><span>Словарь</span></div>';
-  $('#head').innerHTML='<div class="bar">'+(p==='detail'?'<div class="row">'+ib('back','back','Назад')+'<b>'+(st.x[0].startsWith('w:')?'Слово':'Иероглиф')+'</b></div>':brand)+'<div class="desktop">'+nav+'</div><div class="row">'+ib('palette','palette','Оформление')+(p==='detail'?ib('note','pen','Заметка и коллекции')+star(st.x):ib('history','history','История')+ib('favorites','heart','Избранное'))+'</div></div>';
+  $('#head').innerHTML='<svg class="ribbon" aria-hidden="true"><rect width="100%" height="100%"/></svg><div class="bar">'+(p==='detail'?'<div class="row">'+ib('back','back','Назад')+'<b>'+(st.x[0].startsWith('w:')?'Слово':'Иероглиф')+'</b></div>':brand)+'<div class="desktop">'+nav+'</div><div class="row">'+ib('palette','palette','Оформление')+(p==='detail'?ib('note','pen','Заметка и коллекции')+star(st.x):ib('history','history','История')+ib('favorites','heart','Избранное'))+'</div></div>';
   $('#nav').innerHTML=nav;
 }
 function go(state,push=true){
@@ -158,7 +162,7 @@ function result(d,q='',o={},x=null){
 }
 function hero(){
   const f=day.forms[0];
-  return '<div class="hero">'+(user.decor?$('#art').innerHTML:'')+btn('open','<span class="eyebrow">'+icon('sun')+' Иероглиф дня</span>'+han(f.g,f.r,'daily')+'<span class="daycaption">'+esc(day.read[0].split(' ')[0])+' <em>·</em> '+esc(day.ru)+'</span>',pack(ref(day,f)),'dayButton')+star(ref(day,f))+'</div>';
+  return '<div class="hero">'+$('#art').innerHTML+ornament('scene')+btn('open','<span class="eyebrow">'+icon('sun')+' Иероглиф дня</span>'+han(f.g,f.r,'daily')+'<span class="daycaption">'+esc(day.read[0].split(' ')[0])+' <em>·</em> '+esc(day.ru)+'</span>',pack(ref(day,f)),'dayButton')+star(ref(day,f))+'</div>';
 }
 async function home(){
   const cmp=st.page==='compare';
@@ -230,7 +234,7 @@ function word(d){
   const heading=d.ru||d.en||d.zh?gloss(d).split('\n')[0]:single?langs[d.items[0].lang]:'Сопоставление по написанию';
   const meaning=heading.length>150?heading.slice(0,147)+'…':heading;
   const comparison=single?'':section('Соответствие','<b class="badge '+esc(status)+'">'+esc(status==='confirmed'?'Ложные друзья · подтверждено':names[status]||names.unknown)+'</b><p>'+esc(d.note)+'</p>'+(d.status==='false'?btn('confirm',user.votes[d.id]?'Снять подтверждение':'Подтвердить различие','','secondary'):''));
-  return '<div><div class="wordTitle"><div class="han">'+esc(d.base)+'</div><h1>'+esc(meaning)+'</h1><small>'+esc(d.pos)+'</small>'+languageSwitch(d)+'</div>'+
+  return '<div><div class="wordTitle">'+ornament('mark')+'<div class="han">'+esc(d.base)+'</div><h1>'+esc(meaning)+'</h1><small>'+esc(d.pos)+'</small>'+languageSwitch(d)+'</div>'+
     (parts?section('Разбор слова',parts):'')+comparison+'</div><div>'+section(single?'Словарная статья':'Сравнение языков',rows)+
     (d.example?section('Примеры','<p class="meaning">'+esc(d.example)+'</p>'):'')+sources(d)+'</div>';
 }
@@ -368,7 +372,8 @@ async function action(a,v){
     case 'reset':modal.close();st.filters={};st.lang='';st.limit=30;render();break;
     case 'palette':popup('Оформление',themeChoices());break;
     case 'theme':
-      user.theme=v;user.dark=v==='dark';save();modal.close();
+      if(!Object.hasOwn(themes,v))break;
+      user.theme=v;user.dark=themes[v].dark;save();modal.close();
       if(st.page==='settings')render();else style();
       break;
     case 'order':user.order=v+user.order.replace(v,'');save();render();break;
@@ -437,8 +442,9 @@ async function start(){
   if(local){try{stored=localStorage.getItem('siyu1')}catch{}}
   else {const info=await native('init');stored=info.body;window.recordCount=info.count}
   if(stored)Object.assign(user,JSON.parse(stored));
-  if(user.dark)user.theme='dark';
-  if(!Object.hasOwn(themes,user.theme))user.theme='light';
+  if(!Object.hasOwn(themes,user.theme)||(user.theme==='light'&&user.dark)){
+    user.theme=user.dark?'dark':'light';
+  }
   const today=new Date();
   const dayIndex=Math.floor(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/86400000);
   day=await get('c:'+['山','月','學','龍','日','風','水','火','森','花','心','雪','木','海'][dayIndex%14]);

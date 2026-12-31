@@ -1,0 +1,114 @@
+<!-- Seigaiha, a flowering cherry branch, Fuji and a lakeside torii. -->
+<g id="jp-arc" fill="none" stroke="currentColor" stroke-width="1.45">
+ <path d="M-32 0A32 32 0 0 1 32 0M-26 0A26 26 0 0 1 26 0M-20 0A20 20 0 0 1 20 0M-14 0A14 14 0 0 1 14 0M-8 0A8 8 0 0 1 8 0"/>
+ <path d="M-3 0A3 3 0 0 1 3 0" fill="currentColor"/>
+</g>
+<!-- Paint servers inherit from their definition, so each preview needs its own palette. -->
+<g id="jp-weave" fill="var(--bg)" color="var(--trim)">
+  <use href="#jp-arc" x="32" y="16"/>
+  <path d="M-32 32A32 32 0 0 1 32 32H-32M32 32A32 32 0 0 1 96 32Z"/>
+  <use href="#jp-arc" y="32"/><use href="#jp-arc" x="64" y="32"/>
+  <path d="M0 48A32 32 0 0 1 64 48Z"/>
+  <use href="#jp-arc" x="32" y="48"/>
+</g>
+<pattern id="jp-day" width="64" height="32" patternUnits="userSpaceOnUse">
+ <use href="#jp-weave" data-theme="japan"/>
+</pattern>
+<pattern id="jp-night" width="64" height="32" patternUnits="userSpaceOnUse">
+ <use href="#jp-weave" data-theme="japan-dark"/>
+</pattern>
+<pattern id="japan-band" width="32" height="12" patternUnits="userSpaceOnUse">
+ <path fill="var(--trim)" d="M0 0H32V12H0Z"/>
+ <g color="var(--bg)" opacity=".85">
+  <use href="#jp-arc" transform="translate(0 13) scale(.38)"/><use href="#jp-arc" transform="translate(32 13) scale(.38)"/>
+  <path d="M3 14Q16 -8 29 14" stroke="var(--trim)" stroke-width="3" fill="var(--trim)"/>
+  <use href="#jp-arc" transform="translate(16 14) scale(.35)"/>
+ </g>
+</pattern>
+<g id="sakura-petal">
+ <path d="M0 0C-9 -6 -8 -15 -3 -18L0 -15L3 -18C9 -15 8 -6 0 0Z" fill="currentColor"/>
+ <path d="M0 0V-10M0 -3L-3 -8M0 -3L3 -8" fill="none" stroke="var(--a)" stroke-width=".8" opacity=".7"/>
+</g>
+<g id="sakura">
+ <use href="#sakura-petal"/><use href="#sakura-petal" transform="rotate(72)"/>
+ <use href="#sakura-petal" transform="rotate(144)"/><use href="#sakura-petal" transform="rotate(216)"/>
+ <use href="#sakura-petal" transform="rotate(288)"/>
+ <circle r="3" fill="var(--stamp)"/><circle r="1.4" fill="var(--bloom)"/>
+</g>
+<g id="japan-mark" color="var(--stamp)"><use href="#sakura"/></g>
+<g id="sakura-spray">
+ <path fill="var(--ink)" d="M-6 10L47 53L64 58L114 107L95 83L132 92L166 93L131 88L94 78L79 59L109 64L69 51L42 35L34 4L32 29L-5 -2Z"/>
+ <path d="M44 44L38 75L45 105L41 124M42 70L60 99M91 80L121 72L140 50L145 33M13 19L66 25L92 3M131 90L148 113L168 121" fill="none" stroke="var(--ink)" stroke-width="2.8"/>
+ <g color="var(--petal)">
+  <use href="#sakura" x="43" y="41"/><use href="#sakura" x="82" y="59"/>
+  <use href="#sakura" transform="translate(65 19) rotate(34) scale(.68)"/>
+  <use href="#sakura" x="42" y="93"/><use href="#sakura" transform="translate(124 67) rotate(24) scale(.84)"/>
+  <use href="#sakura" transform="translate(162 116) rotate(-23) scale(.8)"/>
+  <use href="#sakura" transform="translate(108 100) rotate(36) scale(.74)"/>
+ </g>
+ <g color="var(--bloom)" stroke="var(--petal)" stroke-width=".9">
+  <use href="#sakura" transform="translate(60 58) rotate(34) scale(.94)"/>
+  <use href="#sakura" transform="translate(34 65) rotate(-24) scale(.75)"/>
+  <use href="#sakura" transform="translate(44 21) rotate(11) scale(.78)"/>
+  <use href="#sakura" transform="translate(96 81) rotate(-19) scale(.71)"/>
+  <use href="#sakura" transform="translate(139 53) rotate(19) scale(.6)"/>
+  <use href="#sakura" transform="translate(147 94) rotate(18) scale(.87)"/>
+  <use href="#sakura" transform="translate(38 122) rotate(52) scale(.62)"/>
+ </g>
+ <path fill="var(--petal)" d="M36 143Q42 145 38 156Q31 149 36 143M63 113Q70 110 75 119Q66 120 63 113M149 33Q140 39 139 28Q146 27 149 33M173 94Q178 84 189 88Q181 98 173 94Z"/>
+</g>
+<g id="torii">
+ <path fill="var(--red)" d="M-46 0L-37 -115H-28L-33 0ZM46 0L37 -115H28L33 0ZM-59 -84V-92H59V-84ZM-61 -105L-66 -115H66L61 -105Z"/>
+ <path fill="var(--ink)" d="M-76 -130Q0 -114 76 -130L66 -115Q0 -108 -66 -115ZM-48 0V-16H-32V0ZM48 0V-16H32V0ZM-6 -109H6V-92H-6Z"/>
+ <path stroke="var(--mist)" opacity=".62" stroke-width="1.6" d="M-65 -114Q0 -108 65 -114M-56 -90H55M32 -83L36 -19M-34 -83L-40 -19" fill="none"/>
+ <path fill="var(--sun)" d="M-2 -106H2V-96H-2Z"/>
+</g>
+<g id="japan-scene">
+ <path fill="var(--paper)" d="M0 0H540V286H0Z"/>
+ <use href="#stars"/>
+ <circle cx="293" cy="93" r="95" opacity="var(--night)" fill="url(#halo)"/>
+ <circle cx="293" cy="93" r="55" fill="var(--sun)"/>
+ <g opacity="var(--night)" fill="var(--paper)">
+  <path opacity=".13" d="M253 61Q261 55 274 64L280 76L270 81L268 96L254 99L251 90L243 85ZM313 54Q339 70 336 87L323 96L318 82L302 74Z"/>
+  <circle opacity=".09" cx="291" cy="88" r="7"/><circle opacity=".1" cx="280" cy="53" r="4"/>
+ </g>
+ <g stroke="var(--mist)" stroke-linecap="round" fill="none" opacity=".8">
+  <path d="M160 112H282M204 102H261M296 74H379M297 126H340M334 68H408" stroke-width="3"/>
+  <path d="M219 119H304M327 81H394M382 79H455M159 99H219M274 61H352"/>
+ </g>
+ <path fill="var(--far)" d="M127 185L203 150L243 159L303 129L340 153L453 108L517 132L550 116V220H134Z"/>
+ <path fill="var(--mid)" d="M180 199Q301 155 359 75L369 74L376 77L385 74L395 75Q443 138 558 183L546 216H176Z"/>
+ <path fill="var(--near)" d="M387 76Q448 149 556 190L540 203H282L368 108L375 83L378 136L396 168L382 121Z"/>
+ <path fill="var(--mist)" d="M292 137Q337 105 359 75L369 74L376 77L385 74L395 75Q417 105 443 120L410 106L431 130L392 93L399 114L387 105L383 133L377 91L365 114L367 96L330 139L346 111Z"/>
+ <path stroke="var(--mist)" stroke-width="2" fill="none" d="M334 144L306 165M352 136L339 151M424 132L461 156M393 129L400 145"/>
+ <path fill="var(--ink)" d="M110 196L235 160L284 180L314 171L362 185L388 180L417 184L476 165L514 143L547 137V204H110Z"/>
+ <path fill="var(--water)" d="M130 191H540V286H130Z"/>
+ <path d="M271 196H305M289 201H330M248 205H304M269 209H325M255 215H291M266 219H311M289 226H330M272 230H306M255 240H299" fill="none" stroke="var(--sun)" stroke-width="2"/>
+ <use href="#torii" transform="translate(432 215) scale(.74)"/>
+ <path d="M398 218H410L406 225L411 230H400L395 226ZM457 218H467L464 225L471 231H460L454 223Z" fill="var(--red)" opacity=".6"/>
+ <path fill="none" stroke="var(--mist)" opacity=".8" stroke-linecap="round" d="M231 196H338M381 198H395M452 203H494M341 215H408M421 218H487M394 223H429M309 232H359M465 213H492M260 244H352M222 219H258"/>
+ <use href="#sakura-spray" transform="translate(541 -15) scale(-1.05 1.05)"/>
+ <use href="#birds" transform="translate(204 63) scale(.59)" opacity="var(--day)"/>
+ <g color="var(--petal)">
+  <use href="#sakura-petal" transform="translate(352 32) rotate(-76) scale(.7)"/>
+  <use href="#sakura-petal" transform="translate(284 144) rotate(57) scale(.5)"/>
+  <use href="#sakura-petal" transform="translate(314 184) rotate(21) scale(.5)"/>
+  <use href="#sakura-petal" transform="translate(342 165) rotate(71) scale(.72)"/>
+  <use href="#sakura-petal" transform="translate(203 153) rotate(-30) scale(.64)"/>
+ </g>
+ <path fill="var(--near)" d="M148 287Q183 253 242 267T338 247Q374 211 421 241Q440 223 468 237Q520 176 568 205V291Z"/>
+ <path fill="var(--cloth)" d="M211 292Q258 248 305 269Q351 234 399 256Q410 241 443 248Q473 218 505 226Q530 194 551 195V299Z"/>
+ <use href="#grain"/>
+</g>
+<g id="japan-left">
+ <circle cx="43" cy="186" r="38" fill="var(--sun)" opacity=".8"/>
+ <path fill="var(--cloth)" d="M0 191Q40 164 83 227Q105 228 115 252L138 321H0Z"/>
+ <use href="#sakura" color="var(--petal)" transform="translate(29 111) rotate(-10) scale(.6)"/>
+ <use href="#sakura-petal" color="var(--petal)" transform="translate(55 82) rotate(40) scale(.6)"/>
+</g>
+<g id="japan-right">
+ <use href="#sakura-spray" transform="translate(139 -5) scale(-.84 .97)"/>
+ <use href="#sakura-petal" color="var(--petal)" transform="translate(48 163) rotate(-42) scale(.8)"/>
+ <use href="#sakura" color="var(--petal)" transform="translate(82 199) rotate(25) scale(.56)"/>
+ <path fill="var(--cloth)" d="M19 300Q45 265 75 270Q86 238 120 242V300Z"/>
+</g>
