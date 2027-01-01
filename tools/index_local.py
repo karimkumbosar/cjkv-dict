@@ -46,10 +46,11 @@ def word_id(e):
     return 'w:ext:' + hashlib.blake2b(key.encode(),digest_size=12).hexdigest()
 
 
-def load_words(db, files, streams=None):
-    maps = variants(files['u'])
+def load_words(db, files, streams=None, *, maps=None, public=False):
+    if maps is None:
+        maps = variants(files['u']) if 'u' in files else {k:{} for k in 'zjkv'}
     words, terms, members, candidates = [], [], [], []
-    extended = streams is not None
+    extended = any(row[1]=='translation' for row in db.execute('PRAGMA table_info(words)'))
     insert = 'INSERT INTO words VALUES(' + ','.join('?' * (12 if extended else 11)) + ')'
     def flush():
         db.executemany(insert, words)
@@ -62,7 +63,7 @@ def load_words(db, files, streams=None):
         candidates.clear()
 
     start = time.monotonic()
-    count = 0
+    count = db.execute('SELECT coalesce(max(id),0) FROM words').fetchone()[0]
     if streams is None:
         streams = [('j', nyars(files['j'])), ('k', kaikki(files['k'],'k')),
                    ('v', kaikki(files['v'],'v')), ('z', bkrs(files['z']))]
@@ -75,6 +76,9 @@ def load_words(db, files, streams=None):
                 e.extra = '/'.join(dict.fromkeys(filter(None, (kana(r) for r in e.reading.split(' / ')))))
                 e.reading = ' / '.join(dict.fromkeys(r.replace('!', '') for r in e.reading.split(' / ')))
             uid = word_id(e)
+            if public and source in ('k','v'):
+                # Preserve bookmark IDs, but never ship quotations from third-party works.
+                e.example = ''
             if source != lang:
                 uid = 'w:ext:' + source + ':' + uid[6:]
             words.append((count,uid,lang,e.text,e.reading,e.meaning,e.ml,e.example,e.han,e.pos,e.extra) + ((e.translation,) if extended else ()))

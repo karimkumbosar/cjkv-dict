@@ -203,3 +203,12 @@ main.hasFolio{max-width:1360px}
 .nomPanel .piece .han,.han:lang(vi):not(.privateNom){font-family:SiyuPen,"Microsoft YaHei",serif}
 .han.privateNom,.practice .big.privateNom{font:500 1rem/1.5 Consolas,monospace}
 .viWord{margin:10px 0}
+.detailTabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:16px;margin:16px 0;flex-wrap:wrap}
+.detailTabs .chip{flex:1;justify-content:center;min-width:0;font-size:clamp(.78rem,1vw,.94rem);padding:10px 4px;border:0;background:transparent}
+.detailTabs .selected{background:var(--a);color:var(--tint)}
+.componentButtons{display:flex;gap:6px;flex-wrap:wrap;justify-content:end;margin-top:8px}
+#moreBody{overflow-wrap:anywhere;min-width:0}
+#moreBody .wordRow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}
+.sampleText{white-space:pre-line;line-height:1.55;border-left:2px solid var(--a);padding-left:12px}
+#primaryBody[hidden]{display:none}
+.bkrsText{white-space:pre-line;line-height:1.75;overflow-wrap:anywhere;margin:10px 0 20px}

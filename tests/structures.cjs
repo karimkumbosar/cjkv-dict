@@ -32,6 +32,16 @@ const assert=require('node:assert/strict');
   const rare=await p.evaluate(()=>Object.keys(nomExtra).find(privateNom));
   await find('U+'+rare.codePointAt(0).toString(16).toUpperCase());
   assert.match(await p.innerText('.big'),/U\+F/);
+  await click('page','catalog');await click('tab','n');await click('facet','8');
+  assert.match(await p.innerText('#results'),/8 черт/);
+  const checks=await p.evaluate(async()=>{
+    const hits=await find({n:8,limit:70});
+    return [hits.length,hits.every(d=>chooseForm(d,'',{n:8}).n===8),
+      (await find({lang:'k',q:'hak'})).length,(await find({lang:'j',q:'gaku'})).length,
+      (await find({lang:'j',q:'がく'})).some(d=>d.forms?.some(f=>f.g==='学')),
+      (await find({lang:'k',q:'학'})).some(d=>d.items?.some(i=>i.text==='학생'))];
+  });
+  assert.deepEqual(checks,[70,true,0,0,true,true]);
   await click('page','catalog');
   assert.equal(await p.locator('#catalog .tile').count(),214);
   const dragon=p.locator('#catalog [data-v="龍"]');

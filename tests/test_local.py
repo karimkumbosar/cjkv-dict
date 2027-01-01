@@ -50,6 +50,24 @@ class LocalIndex(unittest.TestCase):
         index_local.indexes(cls.db)
         crosslinks.finish(cls.db, files['u'])
 
+    def test_public_build_then_local_extension(self):
+        from tools import hybrid,install
+        with tempfile.TemporaryDirectory() as work:
+            path=Path(work)/'siyu.db'
+            hybrid.create(path,self.files)
+            with lookup.library(path) as lib:
+                self.assertEqual(len(lib.info()['names']),3)
+                self.assertFalse(lib.article([['银行','z']])['bkrs'])
+                korean=lib.search({'q':'은행','lang':'k'})[0]['id']
+            hybrid.extend(path,{'j':self.files['j']})
+            self.assertTrue(install.ready(path,{'j','u','k','v'}))
+            self.assertFalse(install.ready(path,{'z'}))
+            hybrid.extend(path,{'z':self.files['z']})
+            with lookup.library(path) as lib:
+                self.assertEqual(lib.fetch(korean)['base'],'은행')
+                self.assertEqual(lib.search({'q':'銀行','min':4})[0]['base'],'銀行')
+                self.assertIn('банк',lib.article([['银行','z']])['bkrs'][0][2])
+
     def test_definitions_and_examples(self):
         bank, banker, other = bkrs(self.files['z'])
         self.assertEqual(bank.meaning,'банк\nорганизация')
@@ -75,6 +93,13 @@ class LocalIndex(unittest.TestCase):
         self.assertEqual(lookup.find(self.db,{'lang':'v','q':'銀行家'}),[])
         self.assertEqual(len(lookup.find(self.db,{'member':'銀','kind':'w','min':4})),1)
         self.assertEqual(lookup.find(self.db,{'q':'" OR *'}),[])
+
+    def test_native_search(self):
+        for lang,text in [('k','hak'), ('j','ginkou'), ('v','ぎんこう'), ('j','은행')]:
+            self.assertEqual(lookup.find(self.db,{'lang':lang,'q':text}),[])
+        lib=lookup.Library([self.db])
+        self.assertIn('银行家',[d.get('base') for d in lib.search({'q':'行','lang':'z'})])
+        self.assertIn('банк',lib.article([['银行','z']])['bkrs'][0][2])
 
     def test_unihan(self):
         doc = lookup.find(self.db,{'rad':'魚','n':19})[0]

@@ -1,0 +1,17 @@
+{
+  "siyu.db": {
+    "sha256": "fe0bbaf54e2ef93ad76478000dfaa949cb6228cb2045e7d38ebcec2100a4843a",
+    "size": 105988096,
+    "tag": "data-v1"
+  },
+  "supplements.db": {
+    "sha256": "0a0d20527936f19ebcd32b4bed0b48d64d33e65696be7789eee27211f1f7acf4",
+    "size": 118390784,
+    "tag": "data-v1"
+  },
+  "context.db": {
+    "sha256": "6415ea2115bfcca6c821e93d4b6a88b53768e6e9b78410ecf2d742ace85a5a45",
+    "size": 5808128,
+    "tag": "data-v1"
+  }
+}

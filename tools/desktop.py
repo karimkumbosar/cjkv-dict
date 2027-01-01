@@ -13,7 +13,7 @@ from pathlib import Path
 from tools import lookup
 from tools.index_local import DATABASE, LOCAL
 from tools.preview import Page
-from tools.translate_local import Translator
+from tools.translate_local import MODEL, Translator
 
 PORT = 14893
 
@@ -93,6 +93,9 @@ class Desktop(Page):
             with lookup.library(self.server.database) as catalog:
                 if o['action']=='info':
                     result = catalog.info()
+                    result['translator'] = (self.server.assets/MODEL/'model/model.bin').is_file()
+                elif o['action']=='article':
+                    result = catalog.article(o['terms'])
                 elif o['action']=='find':
                     result = lookup.decorate(catalog.search(o),self.server.translator,preview=True)
                 elif o['action'] in ('get','translate'):

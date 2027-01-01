@@ -48,7 +48,8 @@ const path=require('node:path');
       assert.ok(left.x+left.width<=right.x);
       if(lang==='k'){
         const read=row.locator('.resultReadings');
-        assert.match(await read.innerText(),/haksaeng/);
+        assert.match(await read.innerText(),/학생/);
+        assert.doesNotMatch(await read.innerText(),/haksaeng/);
         assert.ok((await read.boundingBox()).y>=right.y+right.height);
       }
       await width();

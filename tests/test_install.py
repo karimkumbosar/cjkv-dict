@@ -45,6 +45,7 @@ class Setup(unittest.TestCase):
         root = self.root
         base = root / 'siyu.db'
         extra = root / 'supplements.db'
+        (root/'context.db').touch()
         base.touch()
         self.assertFalse(install.ready(base, {'z'}))
         (root / 'pen.ttf').write_bytes(b'font')
@@ -72,6 +73,40 @@ class Setup(unittest.TestCase):
             install.setup(source)
             install.setup()
             run.assert_called_once()
+
+    def test_resume_after_timeout(self):
+        data = gzip.compress(b'example')
+        partial = self.root/'JMdict.gz.part'
+        partial.write_bytes(data[:6])
+        rest = reply(data[6:])
+        rest.status = 206
+        rest.headers['Content-Range'] = f'bytes 6-{len(data)-1}/{len(data)}'
+        with patch.object(install, 'urlopen', side_effect=[TimeoutError(),rest]) as fetch, patch('time.sleep'):
+            self.assertEqual(install.acquire('jmdict', self.root).read_bytes(),data)
+            self.assertEqual(fetch.call_args.args[0].get_header('Range'),'bytes=6-')
+            self.assertFalse(partial.exists())
+
+    def test_release_asset(self):
+        data = gzip.compress(b'example')
+        dest = self.root/'data'
+        dest.mkdir()
+        (dest/'downloads').mkdir()
+        import hashlib
+        spec = {'context.db': {'sha256':hashlib.sha256(data).hexdigest(),'size':7}}
+        (dest/'packages.json').write_text(json.dumps(spec))
+        with patch.object(install,'ROOT',self.root), patch.object(install,'urlopen',return_value=reply(data)) as get:
+            self.assertTrue(install.unpack_index('context.db',dest,None,lambda p:p.read_bytes()==b'example'))
+            self.assertTrue(get.call_args.args[0].full_url.endswith('/releases/latest/download/context.db.gz'))
+        self.assertEqual((dest/'context.db').read_bytes(),b'example')
+
+    def test_public_examples_exclude_quotes(self):
+        from tools.kolobok import evidence
+        path=self.root/'words.jsonl'
+        path.write_text(json.dumps({'word':'hi','lang_code':'vi','examples':[
+            {'text':'example','type':'example'},
+            {'text':'third party','type':'quotation'},
+            {'text':'cited','type':'example','ref':'author'}]}))
+        self.assertEqual(list(evidence(path,'v',public=True)), [('v','hi','ex','example')])
 
     def test_nom_gloss(self):
         body = {'id':'c:unihan:𡗶','head':'𡗶','en':''}

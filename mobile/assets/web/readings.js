@@ -61,7 +61,7 @@ function gloss(i,d=i){
   return i.ru||i.gloss||i.en||i.zh||d.ru||d.en||d.zh||(i.han||i.reading?'В источнике нет перевода':'Нет данных');
 }
 function canTranslate(d){
-  return [d,...d.items||[]].some(i=>i.en&&(i.ru||desktop));
+  return [d,...d.items||[]].some(i=>i.en&&(i.ru||installed?.translator));
 }
 function original(i){
   return i.machine&&i.en&&user.meaningLang==='ru'?'<div class="original" lang="en"><b>EN</b> '+esc(i.en)+'</div>':'';
@@ -84,7 +84,7 @@ function flag(l){
 function languageSwitch(d){
   if(!canTranslate(d))return '';
   const machine=[d,...d.items||[]].some(i=>i.machine);
-  const pending=desktop&&user.meaningLang==='ru'&&[d,...d.items||[]].some(i=>i.en&&!i.ru);
+  const pending=installed?.translator&&user.meaningLang==='ru'&&[d,...d.items||[]].some(i=>i.en&&!i.ru);
   const text=pending?'Переводим на русский…':machine&&user.meaningLang==='ru'?'Машинный перевод':'';
   return '<div class="translation"><div class="segmented">'+choices({ru:'RU',en:'EN'},'meaningLang',user.meaningLang)+
     '</div><small role="status">'+text+'</small></div>';

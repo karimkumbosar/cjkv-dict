@@ -11,6 +11,7 @@ from tools.build import fold
 from tools.lexicons import HAN
 
 SOURCES = {
+    'kolobok': ('Колобок', 'Колобок 1.0.1 · Юрий Катков · Jitendex, JMdict, Tatoeba · русская редакция CC BY-SA 4.0'),
     'z': ('БКРС', 'Локальная выгрузка БКРС · bkrs.info'),
     'j': ('НЯРС', 'Локальная выгрузка НЯРС · nyars.moe/downloads'),
     'k': ('Wiktionary · Korean (Kaikki)', 'English Wiktionary contributors · Kaikki.org · CC BY-SA 4.0 · обработано для Siyu'),
@@ -51,8 +52,14 @@ def item(row):
         mandarin = '普通话 ' + read
         cantonese = '粵 ' + row['extra'].replace('/', ' / ')
         read = ' · '.join([mandarin,cantonese] if key=='cedict' else [cantonese,mandarin])
+    elif lang=='j' and row['extra']:
+        read = row['extra'].replace('/', ' / ')
     elif row['extra']:
         read = row['extra'].replace('/', ' / ') + ' · ' + read
+    if lang in ('j','k'):
+        pattern = r'[ぁ-ヿー]' if lang=='j' else r'[가-힣]'
+        read = ' / '.join(dict.fromkeys(t for t in re.split(r'[/ ·]+',read)
+                                        if re.search(pattern,t) and not re.search('[a-zA-Z]',t)))
     result = dict(lang=lang,text=row['text'],reading=read,source=source,license=license,
                 han=row['han'],uid=row['uid'],**{row['ml']:row['meaning']})
     if 'translation' in row.keys() and row['translation']:
@@ -210,23 +217,44 @@ def regional(db, q, raw, lang, member, limit):
         yield word(row), 2 if fold(row['meaning'])==q else 3
 
 
-def find(db, o):
+def allowed(raw,lang):
+    if not raw or not lang or re.search('[а-яё]',raw,re.I):
+        return True
+    scripts = {'j':'ぁ-ヿー','k':'가-힣ㄱ-ㆎᄀ-ᇿ','v':'a-zA-ZÀ-ỹ','z':'a-zA-ZÀ-ǿḀ-ỿㄅ-ㄩˊˋˇ˙0-6'}
+    rest = HAN.sub('',raw)
+    if lang in ('v','z') and re.search(r'[ぁ-ヿ가-힣ㄱ-ㆎᄀ-ᇿ]',rest):
+        return False
+    return lang in scripts and not re.search("[^"+scripts[lang]+r"\s'’.-]",rest)
+
+
+def containing(db, glyphs, lang, limit):
+    for g in glyphs:
+        for l in lang or 'zjkv':
+            for row in db.execute('SELECT w.* FROM members m JOIN words w USING(id) '
+                                  'WHERE g=? AND m.lang=? ORDER BY priority,m.id LIMIT ?', (g,l,limit+20)):
+                if any(g in s and len(s)>1 for s in (row['text']+'/'+row['han']).split('/')):
+                    yield word(row)
+
+
+def find(db, o, context=False):
     limit = min(1000,max(1,int(o.get('limit',31))))
     raw = o.get('q','')[:100]
     q = fold(raw)
     kind, member, lang = o.get('kind'),o.get('member','')[:32],o.get('lang','')
     minimum = int(o.get('min',0))
+    if not allowed(raw,lang):
+        return []
     hits = {}
     def collect(stream):
         for d,rank in stream:
             if d['id'] not in hits or hits[d['id']]['rank']>rank:
                 hits[d['id']] = dict(d,rank=rank)
-    if not member and not minimum and kind!='w':
+    if not context and not member and not minimum and kind!='w':
         collect(characters(db,o,q,limit))
     if kind!='c' and not any(o.get(k) for k in ('n','region','part','rad')):
         if not minimum:
             collect(regional(db,q,raw,lang,member,limit))
-        if not lang:
+        if not lang and not context:
             collect(comparisons(db,q,member,minimum,limit))
     return sorted(hits.values(),key=lambda d:d['rank'])[:limit]
 
@@ -238,12 +266,16 @@ def library(path):
         addon = path.with_name('supplements.db')
         if path.name == 'siyu.db' and addon.is_file():
             paths.append(addon)
-        yield Library([stack.enter_context(closing(connect(p))) for p in paths])
+        extra = path.with_name('context.db')
+        ctx = stack.enter_context(closing(connect(extra))) if path.name=='siyu.db' and extra.exists() else None
+        yield Library([stack.enter_context(closing(connect(p))) for p in paths],ctx)
 
 
 class Library:
-    def __init__(self, databases):
+    def __init__(self, databases, context=None):
         self.databases = databases
+        self.context = context
+        self.all = databases + ([context] if context else [])
 
     def info(self):
         info = metadata(self.databases[0])
@@ -253,7 +285,45 @@ class Library:
                 info[key] += addition[key]
             for key in ('n','rad'):
                 info[key] = sorted(set(info[key]+addition[key]))
+        if self.context:
+            for k,v in self.context.execute('SELECT * FROM metadata'):
+                file,count=json.loads(v)
+                info['count']+=count
+                info['names'].append(SOURCES[k][0])
+                info['sources'].append(f'{SOURCES[k][0]} · {count:,} · {file} · {SOURCES[k][1]}')
         return info
+
+    def article(self,terms):
+        out = {'bkrs':[], 'examples':{l:[] for l in 'zjkv'}, 'syn':[], 'ant':[], 'japanese':[]}
+        def put(items,value):
+            if value and value not in items:
+                items.append(value)
+        for text,l in terms[:48]:
+            if l not in ('','z','j','k','v') or not text or len(text)>120:
+                continue
+            if self.context:
+                for row in self.context.execute('SELECT * FROM evidence WHERE term=?',(text,)):
+                    if l and l!=row['lang']:
+                        continue
+                    if row['kind']=='ex':
+                        put(out['examples'][row['lang']],row['value'])
+                    else:
+                        put(out[row['kind']],[row['lang'],row['value']])
+            for db in self.all:
+                for row in db.execute('SELECT w.* FROM terms t JOIN words w USING(id) WHERE t.term=? AND t.rank=0',(fold(text),)):
+                    lang=row['lang']
+                    if l and lang!=l:
+                        continue
+                    if db is self.context and lang=='j':
+                        put(out['japanese'],[row['text'],row['reading'],row['meaning'],row['uid']])
+                    if db is self.databases[0] and lang=='z':
+                        put(out['bkrs'],[row['text'],row['reading'],row['meaning']])
+                        for tag,other in re.findall(r'(?<!\w)(ант\.|син\.|антоним|синоним|近义词|反义词|同义词)\s*[:：]?\s*([一-鿿]+)',row['meaning'],re.I):
+                            relation='ant' if tag.lower().startswith(('ант','反')) else 'syn'
+                            put(out[relation],['z',other])
+                    for s in row['example'].splitlines():
+                        put(out['examples'][lang],s)
+        return out
 
     def enrich(self, doc):
         if len(self.databases)<2:
@@ -282,8 +352,10 @@ class Library:
 
     def search(self, options):
         hits = {}
-        for index, db in enumerate(self.databases):
-            for doc in find(db,options):
+        for index, db in enumerate(self.all):
+            if db is self.context and options.get('lang') not in ('j',None,''):
+                continue
+            for doc in find(db,options,db is self.context):
                 key = doc['id']
                 if index and key.startswith('w:shared:'):
                     # Resolve a bookmark to the same set of entries as its preview.
@@ -293,6 +365,27 @@ class Library:
         limit = min(1000,max(1,int(options.get('limit',31))))
         # Prioritize the character itself, but preserve dictionary order for readings.
         ordered = sorted(hits.values(), key=lambda d: (d['rank'], d['rank']==0 and d['kind']!='c'))
+        q,lang=options.get('q',''),options.get('lang','')
+        if (q and allowed(q,lang) and options.get('kind')!='c' and
+                not any(options.get(k) for k in ('member','min','n','part','rad','region'))):
+            glyphs = q if HAN.fullmatch(q) else options.get('readGlyphs','')[:12]
+            if glyphs:
+                from itertools import zip_longest
+                streams=[containing(db,g,l,limit) for g in dict.fromkeys(glyphs)
+                         for l in lang or 'zjkv' for db in self.all if db!=self.context or l=='j']
+                more={}
+                for group in zip_longest(*streams):
+                    for d in group:
+                        if d:
+                            more[d['id']]=dict(d,rank=1)
+                    if len(more)>=limit:
+                        break
+                cut=max(2,min(6,limit//3))
+                first=list(more.values())[:max(2,limit//3)]
+                merged={}
+                for d in ordered[:cut]+first+ordered[cut:]+list(more.values()):
+                    merged.setdefault(d['id'],d)
+                ordered=list(merged.values())
         return [self.enrich(d) for d in ordered[:limit]]
 
     def fetch(self, uid):
@@ -304,7 +397,7 @@ class Library:
                 doc['id'] = uid
                 return self.enrich(doc)
             return None
-        for db in self.databases:
+        for db in self.all:
             doc = get(db,uid)
             if doc:
                 return self.enrich(doc)

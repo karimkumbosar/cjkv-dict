@@ -12,6 +12,42 @@ function partForm(g,mode){
   const options=(mode==='c'?simpleParts[g]:traditionalParts[g])||glyphs[g]?.[mode==='c'?8:9];
   return options&&[...options].length===1?options:g;
 }
+const formLinks=new Map();
+function joinForms(a,b){
+  if(!a||!b||a===b)return;
+  if(!formLinks.has(a))formLinks.set(a,new Set());
+  formLinks.get(a).add(b);
+}
+function family(g){
+  const found=new Set([g]);
+  for(const a of found){
+    // Avoid joining two unrelated traditional characters through a common simplification.
+    if(a!==g&&[...(glyphs[a]?.[9]||'')].length>1)continue;
+    for(const b of formLinks.get(a)||[])found.add(b);
+  }
+  return [...found];
+}
+function nativeReading(lang,s){
+  if(!s||!['j','k'].includes(lang))return s||'';
+  return s.split(/[\s/·,]+/).filter(t=>!/[a-z]/i.test(t)&&(lang==='j'?/[ぁ-ヿ]/:/[가-힣]/).test(t)).join(' ');
+}
+function nativeQuery(l,q){
+  if(!l||!q||/[а-яё]/i.test(q))return true;
+  const rest=q.normalize('NFC').replace(/[\p{Script=Han}\s'’.-]/gu,'');
+  return !rest||({j:/^[ぁ-ヿ]+$/,k:/^[가-힣ㄱ-ㆎᄀ-ᇿ]+$/,v:/^\p{Script=Latin}+$/u,z:/^[\p{Script=Latin}ㄅ-ㄩˊˋˇ˙0-6]+$/u})[l].test(rest);
+}
+function readingGlyphs(q,lang){
+  if(isHan(q))return [q];
+  const key=strip(q);
+  if(!key)return [];
+  const found=new Set();
+  for(const d of initialData||[])if(d.forms&&d.read.some((s,i)=>(!lang||lang==='zjkv'[i])&&s.split(/\s+/).some(t=>strip(t)===key)))
+    d.forms.forEach(f=>found.add(f.g));
+  if(!lang||lang==='v')for(const g of exactNom.get(q.toLowerCase())||[])found.add(g);
+  for(const [,l,g] of (readingIndex[key]||'').matchAll(/([zjkv])(.)/gu))
+    if((!lang||lang===l)&&nativeQuery(l,q))found.add(g);
+  return [...found];
+}
 async function loadGlyphs(){
   const el=document.getElementById('glyphData');
   const bytes=Uint8Array.from(atob(el.textContent),c=>c.charCodeAt(0));
@@ -20,7 +56,10 @@ async function loadGlyphs(){
   [glyphs,readingIndex]=await new Response(stream).json();
   readingTerms=Object.keys(readingIndex).sort();
   await loadNom();
-  glyphOrder=Object.keys(glyphs);
+  glyphOrder=[...new Set([...(initialData||[]).flatMap(d=>d.forms?.map(f=>f.g).filter(g=>glyphs[g])||[]),...Object.keys(glyphs)])];
+  for(const g of glyphOrder)for(const h of glyphs[g].slice(8,12).join('')){
+    joinForms(g,h);joinForms(h,g);
+  }
   for(const d of initialData||[])if(d.forms)prepareForms(d);
 }
 function description(g,r){
@@ -86,12 +125,28 @@ function prepareForms(d){
   }
   if(nomSenses[head]||nomType[head]){
     const r=nomType[head]==='nom'?'n':'v';
-    if(!d.forms.some(f=>f.g===head&&'nv'.includes(f.r)))d.forms.push({g:head,r});
+    if(!d.forms.some(f=>'nv'.includes(f.r)))d.forms.push({g:head,r});
     if(!d.langs.includes('v'))d.langs+='v';
     d.read=[...d.read];
     d.read[3]=vietnameseReadings(head,d.read[3]).join(' ');
     if(!d.ru&&!d.en)d.en=Object.values(nomSenses[head]||{}).flatMap(([m])=>m).find(v=>v)||'';
   }
+  const group=[...new Set([...d.forms.map(f=>f.g),...family(head)])];
+  if(!d.source?.startsWith('Стартовая')&&group.length>1){
+    for(const g of group)for(const f of regionalForms(g))
+      if(group.includes(f.g)&&'ctjkvn'.includes(f.r)&&!d.forms.some(a=>a.r===f.r&&a.g===f.g)&&
+        (!d.forms.some(a=>a.r===f.r)||!d.forms.some(a=>a.g===f.g)))d.forms.push(f);
+  }
+  if(!d.forms.some(f=>'nv'.includes(f.r))){
+    const g=group.find(t=>nomSenses[t]||nomType[t]);
+    if(g)d.forms.push({g,r:nomType[g]==='nom'?'n':'v'});
+  }
+  d.read=d.read.map((s,i)=>{
+    const values=[s,...group.map(g=>glyphs[g]?.[2][i])];
+    if(i===3)for(const g of group)values.push(...vietnameseReadings(g));
+    return [...new Set(values.filter(Boolean).flatMap(v=>nativeReading('zjkv'[i],v).split(/\s+/)).filter(Boolean).map(t=>i===3?t.toLowerCase():t))].join(' ');
+  });
+  d.langs=[...'zjkv'].filter((l,i)=>d.read[i]||d.langs.includes(l)).join('');
   d.forms.forEach(enrichForm);
   return d;
 }
@@ -150,11 +205,14 @@ function referenceSearch(o,existing){
   const filter=rad||n||part||region, term=strip(q);
   if(!filter&&!term)return [];
   if(!nomKey(q)&&!isHan(q)&&/\p{Script=Han}/u.test(q))return [];
-  const found=[], seen=new Set(existing.flatMap(d=>d.forms?.map(f=>f.g)||[]));
+  const found=[], seen=new Set(existing.flatMap(d=>n?[d.head||d.forms?.[0]?.g]:d.forms?.map(f=>f.g)||[]));
   function add(g,rank){
     if(seen.has(g)||!glyphs[g])return;
     const d=glyphDoc(g);
     if(lang&&!d.langs.includes(lang))return;
+    if(n&&glyphs[g][1].split(' ').includes(String(n))&&!d.forms.some(f=>f.g===g&&f.n===n)){
+      d.forms=d.forms.map(f=>f.g===g?{...f,n}:f);
+    }
     if(filter&&!d.forms.some(f=>f.g===g&&matches(f,o)))return;
     if(filter)d.forms.sort((a,b)=>Number(b.g===g)-Number(a.g===g));
     seen.add(g);found.push({d,rank});

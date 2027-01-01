@@ -12,37 +12,21 @@ function choices(items,action,selected,cl=''){
     .join('');
 }
 function readingRows(d,f){
-  const row=glyphs[f.g];
   return [...user.order].map(l=>{
-    const reading=d.read['zjkv'.indexOf(l)],pieces=reading.split(/\s+/);
+    const reading=d.read['zjkv'.indexOf(l)],pieces=reading.split(/\s+/).filter(Boolean);
     if(l==='v')return '<div class="readingBlock"><h3><span class="langTag">VI</span>Вьетнамский</h3>'+vietnamesePanel(f.g,reading)+'</div>';
     const pairs=[];
-    const regional=row?.[2]['zjkv'.indexOf(l)]||'';
-    if(reading&&d.source?.startsWith('Стартовая')){
-      if(l==='z'){
-        const zhuyin=s=>/[ㄅ-ㄩ]/u.test(s);
-        pairs.push(['Пиньинь',pieces.filter(s=>!zhuyin(s)).join(' · ')],['Чжуинь',pieces.filter(zhuyin).join(' · ')]);
-      }else if(l==='j'){
-        const on=s=>/^[ァ-ヿ]/.test(s);
-        pairs.push(['Онъёми',pieces.filter(on).join(' · ')],['Кунъёми',pieces.filter(s=>!on(s)).join(' · ')]);
-      }else if(l==='k'){
-        pairs.push(['Ым',pieces.pop()],['Хун',pieces.join(' ')]);
-      }else pairs.push([d.forms.some(x=>x.r==='n')?'Chữ Nôm':'Ханвьет',reading]);
-    }else{
-      const primary=regional||reading;
-      if(primary&&l==='z')pairs.push(['Пиньинь',primary],['Чжуинь',zhuyin(primary)]);
-      else if(primary&&l==='j'){
-        const words=primary.split(/\s+/);
-        pairs.push(['Онъёми',words.filter(s=>/^[ァ-ヿ]/.test(s)).join(' · ')],
-          ['Кунъёми',words.filter(s=>/^[ぁ-ゖ]/.test(s)).join(' · ')]);
-        if(!pairs.some(p=>p[1]))pairs.push(['Чтение',primary]);
-      }else if(primary)pairs.push([l==='k'?'Чтение':'Ханвьет',primary]);
-      if(reading&&regional&&reading!==regional)pairs.push(['В статье',reading]);
-    }
-    if(l==='z'&&row?.[4])pairs.push(['Ютпхин',row[4]]);
-    if(l==='k'&&row?.[5]&&row[5]!==regional)pairs.push(['Латиница',row[5]]);
+    if(l==='z'){
+      const pin=pieces.filter(t=>!/[ㄅ-ㄩ]/.test(t));
+      const phon=pieces.filter(t=>/[ㄅ-ㄩ]/.test(t));
+      const yue=[...new Set(d.forms.flatMap(a=>glyphs[a.g]?.[4].split(' ')||[]).filter(Boolean))];
+      pairs.push(['Пиньинь',pin.join(', ')],['Чжуинь',phon.join(', ')||zhuyin(pin.join(' '))],['Ютпхин',yue.join(', ')]);
+    }else if(l==='j'){
+      pairs.push(['Онъёми',pieces.filter(s=>/[ァ-ヿ]/.test(s)).join(', ')],
+                 ['Кунъёми',pieces.filter(s=>!/[ァ-ヿ]/.test(s)).join(', ')]);
+    }else pairs.push(['Чтение',pieces.join(', ')]);
     return '<div class="readingBlock"><h3><span class="langTag">'+shortLang[l]+'</span>'+langs[l]+'</h3>'+
-      (pairs.length?pairs.filter(([,v])=>v).map(([label,v])=>'<div class="readLine"><span>'+label+'</span><strong lang="'+tags[l]+'">'+esc(v)+'</strong></div>').join(''):'<small>Нет данных</small>')+'</div>';
+      (pairs.some(p=>p[1])?pairs.filter(([,v])=>v).map(([label,v])=>'<div class="readLine"><span>'+label+'</span><strong lang="'+tags[l]+'">'+esc(v)+'</strong></div>').join(''):'<small>Нет данных</small>')+'</div>';
   }).join('');
 }
 function idsLine(f){
@@ -71,27 +55,81 @@ function information(d,f){
   return '<aside class="facts rail" id="facts"><div class="paperPanel"><h2>'+icon('grid')+'Сведения</h2><dl>'+
     fact(privateNom(f.g)?'Частный код':'Unicode','<code>'+nomCode(f.g)+'</code>')+fact(f.keys.length>1?'Ключи':'Ключ',keys)+fact('Число черт',f.n)+
     (f.r==='j'&&adobe[f.g]?fact('Adobe Japan1',esc(adobe[f.g])):'')+
-    fact('Состав (IDS)',idsLine(f))+fact('Компоненты',parts)+'</dl></div><div class="paperPanel variants"><h2>'+ornament('mark')+'Варианты написания</h2>'+
+    fact('Состав (IDS)',idsLine(f)+(parts?'<div class="componentButtons">'+parts+'</div>':''))+'</dl></div><div class="paperPanel variants"><h2>'+ornament('mark')+'Варианты написания</h2>'+
     (variants||'<small>Регион не указан</small>')+'</div>'+dictionaryLink((f.r==='o'?f:d.forms.find(x=>x.r==='j')||f).g)+'<details class="references"><summary>Источники и этимология</summary>'+sources(d)+
     '<p>Состав — BabelStone IDS, 27.06.2025. Числа в фигурных скобках обозначают компоненты без отдельного кода Unicode. Ключи — Unihan и данные статьи.</p>'+
     '<p>Этимология — '+esc(d.etymology||'нет данных')+'</p></details></aside>';
 }
 function senses(d,f){
   const lines=(user.meaningLang==='en'&&d.en?null:d.senses)||gloss(d).split(/\r?\n/).filter(Boolean).map(meaning=>({meaning,examples:[]}));
-  const lang=regionLanguage[f.r];
-  return '<section class="senses"><h2>'+ornament('mark')+'Значения и примеры</h2>'+languageSwitch(d)+lines.map(({meaning,examples},i)=>{
-    const example=examples.find(e=>e.lang===lang&&e.forms.some(x=>x.includes(f.g)))||
-      examples.find(e=>e.lang===lang)||examples.find(e=>e.forms.some(x=>x.includes(f.g)))||examples[0];
-    let phrase='';
-    if(example){
-      const text=example.forms.find(x=>x.includes(f.g))||example.forms[0];
-      const marked=[...text].map(g=>g===f.g?'<mark>'+esc(g)+'</mark>':esc(g)).join('');
-      phrase='<div class="usage"><span lang="'+(text.includes(f.g)&&example.lang===lang?regions[f.r][2]:tags[example.lang])+'">'+marked+
-        '</span><span class="exampleTranslation"> — '+esc(example.translation)+'</span>'+
-        (lang!==example.lang?'<small>'+langs[example.lang]+'</small>':'')+'</div>';
+  const bk=d.article?.bkrs||[];
+  const line=(t,i)=>'<div class="sense"><span class="number">'+(i+1)+'</span><div><h3>'+esc(t)+'</h3></div></div>';
+  return '<section class="senses"><h2>'+ornament('mark')+(bk.length?'БКРС':'Значения')+'</h2>'+
+    (bk.length?bk.map(([g,read,meaning])=>'<h3>'+esc([g,read].filter(Boolean).join(' · '))+'</h3><div class="bkrsText">'+esc(meaning)+'</div>').join(''):
+      languageSwitch(d)+lines.map(({meaning},i)=>line(meaning,i)).join('')+original(d))+'</section>';
+}
+function detailsTabs(){
+  return '<div class="detailTabs">'+choices({meaning:'Значения',examples:'Примеры',links:'Связанные'},'detailTab',st.panel||'meaning','chip')+'</div>';
+}
+function detailBody(body){
+  return detailsTabs()+'<div id="primaryBody"'+(st.panel&&st.panel!=='meaning'?' hidden':'')+'>'+body+'</div><div id="moreBody"></div>';
+}
+// Small offline set of common lexical pairs. Never infer equivalence from similar glosses.
+const lexicalPairs={
+  z:{syn:'学 学习|學 學習|大 巨|小 微|美 丽|爱 喜爱|好 优良|学习 研习|學習 研習|学生 学员|學生 學員|高兴 开心|高興 開心|快乐 愉快|迅速 快速|开始 起始|结束 终结|非常 十分|漂亮 美丽|困难 艰难|购买 买',
+     ant:'大 小|多 少|好 坏|好 壞|高 低|长 短|長 短|上 下|左 右|生 死|开 关|開 關|新 旧|新 舊|冷 热|冷 熱|快 慢|明 暗|爱 恨|愛 恨|东 西|南 北|男 女|强 弱|日 夜|高兴 难过|高興 難過|快乐 悲伤|开始 结束|開始 結束|成功 失败|成功 失敗|容易 困难|安全 危险|喜欢 讨厌'},
+  j:{syn:'大きい 大きな|小さい 小さな|学ぶ 勉強する|始める 開始する|終わる 終了する|美しい 綺麗|高い 高価|速い 素早い|学校 学び舎',
+     ant:'大 小|上 下|右 左|高い 低い|高い 安い|大きい 小さい|良い 悪い|新しい 古い|始める 終える|好き 嫌い'},
+  k:{syn:'학교 학당|사랑 애정|공부 학습',ant:'크다 작다|높다 낮다|좋다 나쁘다|시작 끝|사랑 증오'},
+  v:{syn:'đẹp xinh|nhanh mau|lớn to',ant:'lớn nhỏ|cao thấp|tốt xấu|yêu ghét|ngày đêm'}
+};
+function articleTerms(d){
+  return d.forms?[...new Set(d.forms.map(f=>f.g))].map(g=>[g,'']):
+    d.items.flatMap(i=>[...new Set([...i.text.split('/'),...writtenForms(i)])].map(t=>[t,i.lang]));
+}
+async function showPanel(d,id){
+  const panel=st.panel||'meaning', box=$('#moreBody');
+  if(!box||id!==tick)return;
+  $('#primaryBody').hidden=panel!=='meaning';
+  document.querySelectorAll('.detailTabs button').forEach(b=>b.classList.toggle('selected',b.dataset.v===panel));
+  box.innerHTML='';
+  if(panel==='meaning')return;
+  const data=d.article||{}, terms=articleTerms(d);
+  if(panel==='links'){
+    box.innerHTML=['syn','ant'].map(k=>{
+      const values=[...data[k]||[]];
+      for(const [text,lang] of terms)for(const l of lang||'zjkv'){
+        for(const pair of lexicalPairs[l][k].split('|')){
+          const [a,b]=pair.split(' '), other=text===a?b:text===b?a:'';
+          if(other&&!values.some(([code,t])=>code===l&&t===other))values.push([l,other]);
+        }
+      }
+      return section(k==='syn'?'Синонимы':'Антонимы',values.length?'<div class="wrap">'+values.map(([l,t])=>
+        btn('relation',shortLang[l]+' · '+esc(t),pack([l,t]),'chip')).join('')+'</div>':'<p class="hint">В источниках нет данных</p>');
+    }).join('')+'<small>Siyu · БКРС · Колобок · Wiktionary (Kaikki) · связи по написанию, значения могут различаться</small>';
+    return;
+  }
+  box.innerHTML='<p role="status">Загружаю примеры…</p>';
+  const member=d.forms?terms.map(t=>t[0]).join(''):'';
+  const limit=st.exampleLimit||15;
+  const groups=await Promise.all([...'zjkv'].map(async l=>{
+    const examples=new Set(data.examples?.[l]||[]);
+    for(const s of d.senses||[])for(const e of s.examples||[])if(e.lang===l)
+      examples.add(e.forms.join(' / ')+' — '+e.translation);
+    if(d.example&&d.items?.[0].lang===l)for(const e of d.example.split('\n'))examples.add(e);
+    const words=member?await find({member,lang:l,kind:'w',limit:limit+8}):[];
+    const rows=new Map();
+    for(const w of words){
+      const i=w.items.find(i=>i.lang===l);
+      if(!i||!writtenForms(i).some(s=>[...s].length>1))continue;
+      if(!rows.has(i.text))rows.set(i.text,regionWord(w,l,{g:member}));
+      if(w.example)examples.add(w.example);
     }
-    return '<div class="sense"><span class="number">'+(i+1)+'</span><div><h3>'+esc(meaning)+'</h3>'+phrase+'</div></div>';
-  }).join('')+original(d)+'</section>';
+    const items=[...examples].map(s=>'<p class="sampleText">'+esc(s)+'</p>');
+    return section(langs[l],(items.slice(0,limit).join('')+[...rows.values()].slice(0,limit).join(''))||
+      '<small>В источниках нет примеров</small>')+(rows.size>=limit||items.length>limit?btn('moreExamples','Ещё примеры','','secondary'):'');
+  }));
+  if(id===tick&&st.panel===panel)box.innerHTML=groups.join('');
 }
 function details(d,f){
   const paths=d.paths?.[f.g];
@@ -102,7 +140,7 @@ function details(d,f){
   const readings='<aside class="readings rail" id="readings"><div class="paperPanel"><h2>'+icon('sound')+'Чтения</h2>'+
     (user.readings?readingRows(d,f):btn('showReadings','Показать чтения','','action'))+'</div></aside>';
   const noteText=user.notes[key(st.x)]||'';
-  return '<article class="folio">'+information(d,f)+'<div class="centerpiece">'+plate+jumps+senses(d,f)+nomFacts(f.g)+'</div>'+
+  return '<article class="folio">'+information(d,f)+'<div class="centerpiece">'+plate+detailBody(senses(d,f)+nomFacts(f.g))+jumps+'</div>'+
     readings+'<div class="continuation"><section id="words" aria-live="polite"></section>'+
     '<div class="myNote">'+btn('note',icon('pen')+(noteText?'Изменить заметку':'Добавить заметку'),'','action')+
     '<p class="note">'+esc(noteText)+'</p></div></div></article>';
@@ -113,7 +151,7 @@ function regionWord(w,l,f){
   const title=forms.find(x=>x.includes(f.g))||forms[0];
   const wordLang=item.lang===regionLanguage[f.r]?regions[f.r][2]:tags[item.lang];
   return btn('open','<span class="lexeme" lang="'+wordLang+'">'+esc(title)+(item.han&&item.han!==title?'<small>'+esc(item.han)+'</small>':'')+'</span><span class="definition">'+
-    esc(gloss(item,w))+(user.readings&&item.reading?'<small>'+esc(item.reading)+'</small>':'')+
+    esc(gloss(item,w))+(user.readings&&item.reading?'<small>'+esc(nativeReading(l,item.reading))+'</small>':'')+
     '</span>'+icon('right'),pack(ref(w)),'wordRow');
 }
 function sharedWord(w,f,extraClass=''){

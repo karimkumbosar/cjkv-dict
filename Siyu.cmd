@@ -7,7 +7,17 @@ if not exist "Siyu.html" (
   exit /b 1
 )
 if /i "%~1"=="--install" (
-  python -m tools.install
+  if /i "%~2"=="--open-only" (
+    if "%~3"=="" (
+      python -m tools.install --open-only
+    ) else (
+      python -m tools.install --open-only --source "%~f3"
+    )
+  ) else if "%~2"=="" (
+    python -m tools.install
+  ) else (
+    python -m tools.install --source "%~f2"
+  )
   if errorlevel 1 (
     echo Setup incomplete. Launching with available data.
     pause

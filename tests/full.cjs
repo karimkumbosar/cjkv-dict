@@ -39,7 +39,7 @@ const assert=require('node:assert/strict');
         await p.fill('#q',q);
         await p.waitForSelector('.listgrid .result');
         assert.equal(await text('.resultVariants'),'學生');
-        assert.match(await text('.resultReadings'),/\[/);
+        assert.match(await text('.resultReadings'),lang==='k'?/학생/:/\[/);
       }
       await click('page','settings');
     }
@@ -97,19 +97,29 @@ const assert=require('node:assert/strict');
     await p.waitForSelector('.original');
     await search('鯨');
     assert.equal(await text('.big'),'鯨');
-    await p.locator('.senses .original').waitFor();
-    assert.match(await text('.senses'),/whale/i);
+    assert.match(await text('.senses'),/БКРС|whale/i);
     await click('page','catalog');
     await p.locator('#catalog .tile').first().waitFor();
     assert.ok(await p.locator('#catalog .tile').count()>=214);
     await search('𡗶','v');
-    await p.locator('.senses .original').waitFor();
-    assert.match(await text('.senses'),/sky/);
+    assert.match(await text('.senses'),/небо/);
+    assert.match(await text('.nomPanel'),/sky/);
+    await click('detailTab','examples');
+    await p.locator('#moreBody h2').first().waitFor();
+    assert.deepEqual(await p.locator('#moreBody h2').allInnerTexts(),['Китайский','Японский','Корейский','Вьетнамский']);
+    await click('detailTab','meaning');
     if(await p.evaluate(()=>document.documentElement.dataset.pen)){
       await p.locator('.readings .qatt').first().waitFor();
       assert.ok(await p.evaluate(()=>penReady&&document.fonts.check('30px SiyuPen')));
       await search('học sinh','v');
       await p.locator('.viWord .qatt').first().waitFor();
+    }
+    if(await p.evaluate(()=>installed.names.includes('Колобок'))){
+      await search('学生','j');
+      assert.match(await text('.senses'),/Колобок/);
+      await search('高い','j');
+      await click('detailTab','links');
+      assert.match(await text('#moreBody'),/低い/);
     }
     assert.deepEqual(errors,[]);
     console.log('Full desktop integration passed: local API, installed sources, search, shared forms, language switch, cached translation, bookmarks, and Unihan.');

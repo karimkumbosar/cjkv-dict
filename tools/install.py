@@ -1,6 +1,9 @@
 """Opt-in desktop setup. Default application startup never calls this module."""
 import argparse
-import hashlib
+import gzip
+import time
+from http.client import IncompleteRead
+from tools.packages import digest
 import json
 from pathlib import Path
 import re
@@ -14,7 +17,7 @@ from contextlib import closing
 from urllib.request import urlopen, Request
 from urllib.parse import urljoin, urlsplit
 
-from tools import desktop, index_local, supplements, translate_local
+from tools import desktop, hybrid, index_local, supplements, translate_local
 
 ROOT = index_local.LOCAL.parents[1]
 PEN_HASH = '97c2d6e856e8363f6a0e170dac27d395a6fba76b908c8a6a81c38f2a6953313b'
@@ -51,8 +54,85 @@ def remote(key):
     return max(candidates)
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def download(url,target,validate):
+    partial=target.with_suffix(target.suffix+'.part')
+    for attempt in range(3):
+        try:
+            offset=partial.stat().st_size if partial.exists() else 0
+            headers={'User-Agent':'Siyu/1.0','Accept-Encoding':'identity'}
+            if offset:
+                headers['Range']=f'bytes={offset}-'
+            print('Загрузка',target.name, 'с байта',offset,flush=True)
+            with urlopen(Request(url,headers=headers),timeout=150) as r:
+                if not r.url.startswith('https://') or 'text/html' in r.headers.get('Content-Type',''):
+                    raise ValueError('Ожидался файл словаря: '+url)
+                resumed=getattr(r,'status',200)==206
+                span=r.headers.get('Content-Range','')
+                if resumed and not span.startswith(f'bytes {offset}-'):
+                    raise ValueError('Неверный диапазон')
+                if not resumed:
+                    offset=0
+                expected=int(r.headers.get('Content-Length',0))
+                with partial.open('ab' if resumed else 'wb') as out:
+                    while chunk:=r.read(256*1024):
+                        out.write(chunk)
+                    size=out.tell()
+                if not size or expected and size!=expected+offset or resumed and not span.endswith('/'+str(size)):
+                    raise ValueError('Неполный файл '+target.name)
+            if not validate(partial):
+                raise ValueError('Неожиданный формат или контрольная сумма '+target.name)
+            partial.replace(target)
+            return target
+        except ValueError:
+            partial.unlink(missing_ok=True)
+            raise
+        except (OSError,IncompleteRead) as exc:
+            if getattr(exc,'code',None)==416:
+                partial.unlink(missing_ok=True)
+            elif getattr(exc,'code',None) in (401,403,404) or attempt==2:
+                raise
+            print('Сбой передачи, повторная попытка',attempt+2,flush=True)
+            time.sleep(2**attempt)
+    raise OSError('Загрузка не завершена')
+
+
+def unpack_index(name,local,source,check):
+    # Only use assets pinned in this checkout, or explicitly provided local packages.
+    configs=[source/'packages.json'] if source else []
+    configs.append(ROOT/'data/packages.json')
+    for config in configs:
+        if not config.is_file():
+            continue
+        spec=json.loads(config.read_text(encoding='utf-8')).get(name)
+        if not spec:
+            continue
+        def verified(p):
+            return digest(p)==spec['sha256']
+        asset=name+'.gz'
+        if source and config.parent==source:
+            path=source/asset
+            if not verified(path):
+                raise ValueError('Повреждён архив '+asset)
+        else:
+            tag=spec.get('tag')
+            route='download/'+tag if tag else 'latest/download'
+            url='https://github.com/karimkumbosar/cjkv-dict/releases/'+route+'/'+asset
+            path=local/'downloads'/asset
+            if not path.exists() or not verified(path):
+                download(url,path,verified)
+        with tempfile.TemporaryDirectory(dir=local) as folder:
+            temp=Path(folder)/name
+            with gzip.open(path) as src,temp.open('wb') as dst:
+                while chunk:=src.read(1024*1024):
+                    if dst.tell()+len(chunk)>spec['size']:
+                        raise ValueError('Размер базы превышен')
+                    dst.write(chunk)
+            if temp.stat().st_size!=spec['size'] or not check(temp):
+                raise ValueError('Ошибка проверки '+name)
+            temp.replace(local/name)
+        print('Установлен пакет',name,flush=True)
+        return True
+    return False
 
 
 def valid_download(key, path):
@@ -84,21 +164,7 @@ def acquire(key, directory, source=None):
             return cached
     url = remote(key)
     target = directory / url.split('/')[-1]
-    print('Загрузка', target.name, flush=True)
-    partial = target.with_suffix('.part')
-    try:
-        with urlopen(Request(url,headers={'User-Agent':'Siyu/1.0'}),timeout=120) as r, partial.open('wb') as out:
-            if not r.url.startswith('https://') or 'text/html' in r.headers.get('Content-Type',''):
-                raise ValueError('Ожидался файл словаря: '+url)
-            shutil.copyfileobj(r,out,1024*1024)
-            if not out.tell() or int(r.headers.get('Content-Length',out.tell()))!=out.tell():
-                raise ValueError('Неполный файл '+target.name)
-        if not valid_download(key,partial):
-            raise ValueError('Неожиданный формат или версия файла '+target.name)
-        partial.replace(target)
-    finally:
-        partial.unlink(missing_ok=True)
-    return target
+    return download(url,target,lambda p:valid_download(key,p))
 
 
 def ready(path, keys):
@@ -138,7 +204,7 @@ def run(*args):
     subprocess.run([sys.executable,*args],cwd=ROOT,check=True)
 
 
-def setup(source=None):
+def setup(source=None,open_only=False):
     base = (desktop.installed_database() or index_local.DATABASE).resolve()
     local = base.parent
     local.mkdir(parents=True,exist_ok=True)
@@ -164,24 +230,91 @@ def setup(source=None):
         shutil.copyfile(src,tmp)
         tmp.replace(dest)
 
-    def dictionary(module, path, keys, patterns):
-        if ready(path,keys):
+    cache={}
+    def fetch(key):
+        if key not in cache:
+            try:
+                cache[key]=acquire(key,downloads,source)
+            except Exception as exc:
+                cache[key]=exc
+        if isinstance(cache[key],Exception):
+            raise cache[key]
+        return cache[key]
+
+    def package(name,check):
+        try:
+            return unpack_index(name,local,source,check)
+        except (OSError,ValueError,EOFError,IncompleteRead,sqlite3.Error) as exc:
+            if source and open_only and (source/'packages.json').exists():
+                raise
+            print('Пакет',name,'недоступен, пробую исходники:',exc,flush=True)
+            return False
+
+    def dictionary(module,path,patterns):
+        core=hybrid.PUBLIC[path.name]
+        extra=set(hybrid.EXTRAS[path.name])
+        if ready(path,core if open_only else core|extra):
             return
+        # A local directory with all raw files also supports the original offline workflow.
+        if (not open_only and source and not (source/'packages.json').exists()
+                and all(next(source.glob(p),None) for p in patterns.values())):
+            with tempfile.TemporaryDirectory(dir=local) as folder:
+                for k in patterns:
+                    src=fetch(k)
+                    dest=Path(folder)/src.name
+                    try:
+                        dest.hardlink_to(src)
+                    except OSError:
+                        shutil.copyfile(src,dest)
+                run('-m',module,folder,'--output',folder)
+                staged=Path(folder)/path.name
+                if not ready(staged,core|extra):
+                    raise ValueError('Новый индекс не прошёл проверку')
+                staged.replace(path)
+            return
+        if ready(path,core):
+            return
+        if package(path.name,lambda p:ready(p,core)):
+            return
+        inputs=('u','k','v') if path==base else hybrid.RAW
         with tempfile.TemporaryDirectory(dir=local) as folder:
-            for k in patterns:
-                src=acquire(k,downloads,source)
-                dest=Path(folder)/src.name
-                try:
-                    dest.hardlink_to(src)
-                except OSError:
-                    shutil.copyfile(src,dest)
-            run('-m',module,folder,'--output',folder)
-            staged = Path(folder)/path.name
-            if not ready(staged,keys):
-                raise ValueError('Новый индекс не прошёл проверку, прежний файл сохранён')
+            staged=Path(folder)/path.name
+            hybrid.create(staged,{k:fetch(k) for k in inputs})
+            if not ready(staged,core):
+                raise ValueError('Проверка базового индекса не пройдена')
             staged.replace(path)
-        if not ready(path,keys):
-            raise ValueError('Индекс не прошёл проверку')
+
+    def complete(path):
+        core=hybrid.PUBLIC[path.name]
+        groups=hybrid.EXTRAS[path.name]
+        if ready(path,core|set(groups)) or not ready(path,core):
+            return
+        files={}
+        for key,deps in groups.items():
+            if ready(path,{key}):
+                continue
+            try:
+                files[key]={k:fetch(k) for k in deps}
+            except Exception as exc:
+                errors.append(key)
+                print(key,'— ошибка загрузки:',exc,flush=True)
+        def merge(batch):
+            with tempfile.TemporaryDirectory(dir=local) as folder:
+                staged=Path(folder)/path.name
+                shutil.copyfile(path,staged)
+                hybrid.extend(staged,{k:p for group in batch.values() for k,p in group.items()})
+                if not ready(staged,core|set(batch)):
+                    raise ValueError('Проверка дополнений не пройдена')
+                staged.replace(path)
+        if files:
+            try:
+                merge(files)
+            except Exception:
+                if len(files)==1:
+                    raise
+                # A malformed dump must not block other sources.
+                for k,v in files.items():
+                    attempt(k,lambda:merge({k:v}))
 
     def translator():
         model=local/translate_local.MODEL
@@ -195,14 +328,42 @@ def setup(source=None):
                 *runtime_args(source))
             run('-c','from tools.translate_local import Translator; from pathlib import Path; import sys; Translator(Path(sys.argv[1])).load()',str(local))
 
-    attempt('Pen',font)
-    if source and (source/'nomnaviet-contrib-main.zip').exists():
+    def context():
+        def valid(p):
+            with closing(sqlite3.connect(p)) as db:
+                return db.execute('SELECT 1 FROM evidence LIMIT 1').fetchone() or db.execute('SELECT 1 FROM words LIMIT 1').fetchone()
+        target=local/'context.db'
+        if not target.exists():
+            package(target.name,valid)
+        from tools.kolobok import build
+        folder=source or downloads
+        if not open_only and next(folder.glob('jp-ru-kolobok-*-mdict.zip'),None):
+            if target.exists():
+                with closing(sqlite3.connect(target)) as db:
+                    if db.execute("SELECT 1 FROM metadata WHERE key='kolobok'").fetchone():
+                        return
+            build(folder,local,folder if (folder/index_local.PATTERNS['v']).exists() else downloads)
+        elif not target.exists():
+            for candidate in (folder,downloads):
+                if any((candidate/index_local.PATTERNS[k]).is_file() and
+                       (candidate/index_local.PATTERNS[k]).stat().st_size for k in 'kv'):
+                    build(candidate,local,public=open_only)
+                    break
+            if not target.is_file():
+                raise FileNotFoundError('Нет данных для context.db')
+
+    if not open_only and source and (source/'nomnaviet-contrib-main.zip').exists():
         from tools.nom import classifications
         attempt('Nôm Na Việt',lambda: classifications(source/'nomnaviet-contrib-main.zip',local/'nom-classes.json'))
-    attempt('Основные словари',lambda:dictionary('tools.index_local',base,{'z','j','k','v','u'},index_local.PATTERNS))
-    attempt('Дополнительные словари',lambda:dictionary('tools.supplements',local/'supplements.db',
-            {'cedict','canto','kanjidic','jmdict','keng','hanjadic'},supplements.PATTERNS))
-    attempt('Переводчик',translator)
+    addon=local/'supplements.db'
+    attempt('Основные словари',lambda:dictionary('tools.index_local',base,index_local.PATTERNS))
+    attempt('Дополнительные словари',lambda:dictionary('tools.supplements',addon,supplements.PATTERNS))
+    attempt('Примеры и связи',context)
+    if not open_only:
+        attempt('НЯРС и БКРС',lambda:complete(base))
+        attempt('Японские и корейские дополнения',lambda:complete(addon))
+        attempt('Pen',font)
+        attempt('Переводчик',translator)
     if errors:
         raise SystemExit('Не установлено: '+', '.join(errors))
 
@@ -210,4 +371,6 @@ def setup(source=None):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source',type=Path,help='Папка локальных выгрузок')
-    setup(parser.parse_args().source)
+    parser.add_argument('--open-only', action='store_true',help='Только открытый комплект')
+    args=parser.parse_args()
+    setup(args.source,args.open_only)

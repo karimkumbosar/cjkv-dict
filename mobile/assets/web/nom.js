@@ -96,7 +96,7 @@ function qattLine(text,small=false){
 function vietnamesePanel(g,read){
   const readings=vietnameseReadings(g,read);
   if(!readings.length)return '<small>Нет данных</small>';
-  return readings.map((s,i)=>'<div class="viPair"><div class="readLine"><span>Quốc ngữ</span><strong lang="vi">'+esc(s)+'</strong></div>'+qattLine(s,i>0)+'</div>').join('');
+  return '<div class="viPair"><div class="readLine"><span>Quốc ngữ</span><strong lang="vi">'+esc(readings.join(', '))+'</strong></div>'+qattLine(readings.filter(qatt).join(' '))+'</div>';
 }
 function nomFacts(g){
   const type=nomType[g], classification=nomClasses[g];

@@ -128,6 +128,8 @@ def sound_index(db, files):
     # Keep identifiers from the original Kaikki import stable for bookmarks.
     db.execute('CREATE TABLE sounds(uid TEXT PRIMARY KEY,lang TEXT,text TEXT,han TEXT,reading TEXT,ipa TEXT)')
     for lang in ('k','v'):
+        if lang not in files:
+            continue
         db.executemany('INSERT OR IGNORE INTO sounds VALUES (?,?,?,?,?,?)',
                        ((index_local.word_id(e),lang,e.text,e.han or e.etym,e.reading,e.ipa)
                         for e in kaikki(files[lang],lang) if e.ipa or e.han or e.etym))
