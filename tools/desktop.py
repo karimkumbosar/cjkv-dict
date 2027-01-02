@@ -75,6 +75,25 @@ class Desktop(Page):
         else:
             super().do_GET()
 
+    def stream(self,catalog,options):
+        from itertools import islice
+        self.send_response(200)
+        self.send_header('Content-Type','application/x-ndjson; charset=utf-8')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Connection','close')
+        self.end_headers()
+        self.close_connection=True
+        rows=catalog.scan(options)
+        try:
+            while batch:=list(islice(rows,96)):
+                self.server.active=time.monotonic()
+                docs=lookup.decorate([catalog.enrich(d) for d in batch],self.server.translator,preview=True)
+                self.wfile.write(json.dumps(docs,ensure_ascii=False).encode()+b'\n')
+        except ConnectionError:
+            pass
+        finally:
+            rows.close()
+
     def do_POST(self):
         if not self.valid_host():
             return
@@ -85,12 +104,14 @@ class Desktop(Page):
         self.server.active = time.monotonic()
         try:
             n = int(self.headers.get('Content-Length','0'))
-            if not 0 < n <= 8192:
+            if not 0 < n <= 65536:
                 raise ValueError()
             o = json.loads(self.rfile.read(n))
             if not isinstance(o,dict):
                 raise ValueError()
             with lookup.library(self.server.database) as catalog:
+                if o['action']=='scan':
+                    return self.stream(catalog,o)
                 if o['action']=='info':
                     result = catalog.info()
                     result['translator'] = (self.server.assets/MODEL/'model/model.bin').is_file()

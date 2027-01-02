@@ -84,7 +84,7 @@ async function find(o={}){
   const near=(!shape&&!member&&!min&&kind!=='c')?readingGlyphs(q,lang):[];
   if(n&&!q)return kind==='w'||min?[]:referenceSearch(o,[]).map(x=>x.d);
   if(!local){
-    const docs=await native('find',{term,lang,kind,rad,n,part,region,member,min,limit});
+    const docs=await native('find',{term,lang,kind,rad,n,part,region,member,min,limit:o.continuous?-1:limit});
     for(const d of docs){
       prepareForms(d);
       if(!shape||d.forms?.some(f=>matches(f,o)))result.push({d,rank:d.rank||0});
@@ -125,12 +125,13 @@ async function find(o={}){
   const sorted=result.sort((a,b)=>a.rank-b.rank).map(x=>x.d);
   const hits=lang&&term&&!isHan(q)&&!/[а-яё]/i.test(q)?sorted.filter(d=>!d.forms||
     [d.read['zjkv'.indexOf(lang)],lang==='z'?glyphs[d.head]?.[4]:''].filter(Boolean).some(s=>s.split(/\s+/).some(v=>strip(v).startsWith(term)))||near.includes(d.head)):sorted;
+  const end=o.continuous?hits.length:limit;
   if(near.length){
     const chars=hits.filter(d=>d.forms&&d.forms.some(f=>near.includes(f.g))).slice(0,4);
     const words=hits.filter(d=>d.items?.some(i=>writtenForms(i).some(s=>[...s].length>1&&[...s].some(c=>near.includes(c))))).slice(0,5);
-    return [...new Set([...hits.slice(0,1),...chars,...words,...hits])].slice(0,limit);
+    return [...new Set([...hits.slice(0,1),...chars,...words,...hits])].slice(0,end);
   }
-  return hits.slice(0,limit);
+  return hits.slice(0,end);
 }
 let user={theme:'light',dark:false,size:100,scale:100,decor:true,history:[],stars:[],notes:{},groups:{},votes:{},order:'zjkv',readings:true,meaningLang:'ru'};
 let st={page:'home',q:'',lang:'',filters:{}},stack=[], current, day, playTimer, tick=0, toastTimer;
@@ -195,7 +196,7 @@ function chooseForm(d,q='',o={},r=''){
 function result(d,q='',o={},x=null){
   const ch=d.kind==='c', lang=st.lang||'', preferred=lang||user.order[0];
   const compact=!q&&!lang&&st.page==='home'&&!Object.keys(o).length;
-  const f=ch?chooseForm(d,x?.[1]||q,o,x?.[2]||({j:'j',k:'k',v:'v'}[lang]||'')):null;
+  const f=ch?chooseForm(d,d.matchedGlyph||x?.[1]||q,o,x?.[2]||({j:'j',k:'k',v:'v'}[lang]||'')):null;
   const items=ch?[]:[...user.order].map(l=>d.items.find(i=>i.lang===l)).filter(Boolean);
   const item=items.find(i=>i.lang===lang)||items.find(i=>i.text.split('/').includes(q))||
     items.find(i=>q&&[i.text,i.reading].some(s=>s&&strip(s)===strip(q)))||items[0];
@@ -214,7 +215,6 @@ function result(d,q='',o={},x=null){
       if(l==='v'){
         const words=vietnameseReadings(f.g,d.read[3]).slice(0,4);
         line(l,words.join(', '));
-        if(words.length)readings.push(qattLine(words.join(' '),true));
       }else line(l,d.read['zjkv'.indexOf(l)]);
     }
   }else{
@@ -222,7 +222,8 @@ function result(d,q='',o={},x=null){
     const head=forms.find(s=>s===q)||forms[0];
     const native=item.lang==='k'||item.lang==='v';
     const written=(item.han||'').split('/').filter(Boolean);
-    const spelling=multi?d.base:head;
+    const matched=items.some(i=>writtenForms(i).includes(q));
+    const spelling=multi?(matched?q:d.base):native?written.find(s=>[...s].some(isHan))||head:head;
     let variants=multi?items.flatMap(i=>[...i.text.split('/'),...(i.han||'').split('/')]).filter(s=>s&&[...s].every(isHan)):
       native?written:[...forms,...written];
     variants=[...new Set(variants)].filter(v=>v!==spelling);
@@ -236,15 +237,15 @@ function result(d,q='',o={},x=null){
       const sounds=user.readings?[nativeReading(i.lang,i.reading),i.lang==='k'?i.text:i.lang==='j'?'':i.ipa]:[];
       if(i.lang==='v'&&user.readings){
         line('v',[...new Set([localForm,...sounds].filter(s=>s&&s!==spelling))].join(' · '));
-        readings.push(qattLine(viText(i),true));continue;
+        continue;
       }
       line(i.lang,[...new Set([nativeText,...sounds].filter(s=>s&&(s!==spelling||i.lang==='k')))].join(' · '));
     }
   }
   const source=compact?'':item?.source||d.source||'';
   const meta=(multi||ch?'':flag(item.lang))+esc(label)+(source&&!multi?' · '+esc(source):'');
-  return btn('open','<span class="resultText"><small>'+meta+'</small><strong>'+esc(meaning)+'</strong></span>'+
-    '<span class="resultForms"><span class="resultHead">'+title+'</span>'+
+  return btn('open','<span class="resultText"><span class="resultHead">'+title+'</span><small>'+meta+'</small><strong>'+esc(meaning)+'</strong></span>'+
+    '<span class="resultForms">'+
     (readings.length?'<span class="resultReadings">'+readings.join('')+'</span>':'')+'</span>'+icon('right'),
     pack(ref(d,f)),'result'+(multi?' multilingual':''));
 }
@@ -257,8 +258,90 @@ async function home(){
   main.innerHTML='<div class="searchArea">'+(cmp?'<h1>Сравнение языков</h1>':'')+searchBox()+(cmp?'<div class="chips"><span>Языков</span>'+[2,3,4].map(n=>chip('min',n,n===4?'Все 4':'От '+n,(st.min||2)===n)).join('')+'</div>':languageBar())+'</div><div id="results"></div>';
   await results();
 }
+function compoundResults(list,q){
+  const exact=d=>d.items?.some(i=>[i.text,i.han,i.reading].some(s=>s?.split('/').some(t=>t===q)));
+  const words=list.filter(exact);
+  const text=[...q].some(isHan)?q:words.flatMap(d=>d.items.flatMap(writtenForms)).find(s=>[...s].length>1)||'';
+  if([...text].length<2||nomKey(text))return list;
+  const chars=[...new Set([...text].filter(isHan))].map(g=>{
+    const d=initialData?.find(d=>d.forms?.some(f=>f.g===g))||glyphDoc(g);
+    return {...d,matchedGlyph:g};
+  });
+  // Many dictionaries can describe the same word. Keep the breakdown visible before duplicates.
+  return [...words.slice(0,1),...chars,...words.slice(1),...list.filter(d=>!exact(d)&&!chars.some(c=>c.id===d.id))];
+}
+let loading;
+async function* scan(options,signal){
+  const {q='',lang=''}=options;
+  const readGlyphs=readingGlyphs(q,lang).join('');
+  const res=await fetch('/api',{method:'POST',signal,headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...options,action:'scan',readGlyphs})});
+  if(!res.ok)throw Error('Siyu scan: '+res.status);
+  const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer='';
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      const lines=(buffer+value).split('\n');
+      buffer=lines.pop();
+      for(const line of lines)yield JSON.parse(line);
+    }
+  }finally{reader.cancel().catch(()=>{})}
+}
+// Keep large indexes incremental. Stop reading ahead when many screens are already available.
+async function fillList(grid,opts,first,draw){
+  loading?.abort();
+  const controller=loading=new AbortController(), {signal}=controller;
+  const seen=new Set(first.map(d=>d.id));
+  const tail=document.createElement('div');
+  grid.after(tail);
+  async function append(rows){
+    if(signal.aborted)return;
+    const batch=[];
+    for(const d of rows){
+      if(seen.has(d.id))continue;
+      const curated=d.id.startsWith('w:shared:')&&local?.get('w:'+d.base);
+      if(curated&&seen.has(curated.id)&&[...d.langs].every(l=>curated.langs.includes(l)))continue;
+      if(d.forms){
+        if(!d.id.startsWith('c:reference:'))prepareForms(d);
+        if(!d.forms.some(f=>matches(f,opts)))continue;
+      }
+      seen.add(d.id);batch.push(draw(d));
+    }
+    if(!batch.length)return;
+    grid.insertAdjacentHTML('beforeend',batch.join(''));
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(!signal.aborted&&seen.size>2000&&tail.getBoundingClientRect().top>innerHeight*5){
+      await new Promise(resolve=>{
+        const finish=()=>{observer.disconnect();signal.removeEventListener('abort',finish);resolve()};
+        const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting)finish()},{rootMargin:'3200px'});
+        observer.observe(tail);signal.addEventListener('abort',finish);
+      });
+    }
+  }
+  try{
+    if(!nativeQuery(opts.lang,opts.q))return;
+    if(desktop&&!opts.part&&!(opts.n&&!opts.q)){
+      for await(const rows of scan(opts,signal)){
+        if(signal.aborted)return;
+        await append(rows);
+      }
+    }
+    let batch=[];
+    for(const {d} of references({...opts,limit:Infinity},first)){
+      if(signal.aborted)return;
+      batch.push(d);
+      if(batch.length===96){await append(batch);batch=[]}
+    }
+    await append(batch);
+  }catch(error){
+    if(!signal.aborted)fail(error);
+  }finally{tail.remove()}
+}
 async function results(){
-  const id=++tick,q=norm(st.q||''),cmp=st.page==='compare'||st.shared,o=st.filters||{},limit=st.limit||30;
+  loading?.abort();
+  const id=++tick,q=norm(st.q||''),cmp=st.page==='compare'||st.shared,o=st.filters||{},limit=desktop?96:1000;
   const active=Object.values(o).some(Boolean);
   if(!st.q&&!cmp&&!active&&!st.lang){
     const popular=await Promise.all(['w:學生','c:水','w:漢字','c:學','c:龍'].map(get));
@@ -269,12 +352,15 @@ async function results(){
     return;
   }
   if(desktop)$('#results').innerHTML='<p role="status">Поиск…</p>';
-  let list=st.q&&!q?[]:await find({...o,q,lang:st.lang,kind:cmp?'w':o.kind,min:cmp?st.min||2:0,limit:limit+1});
+  const opts={...o,q,continuous:true,lang:st.lang,kind:cmp?'w':o.kind,min:cmp?st.min||2:0,limit};
+  let list=st.q&&!q?[]:await find(opts);
   if(id!==tick)return;
+  if(!cmp&&!active&&q&&nativeQuery(st.lang,q))list=compoundResults(list,q);
   if(isHan(q)&&active)list=list.filter(d=>!d.forms||d.forms.some(f=>f.g===q&&matches(f,o)));
   if(!cmp&&!active&&!st.lang&&[...q].length===1&&(isHan(q)||!list.length||/^U\+/i.test(st.q))&&!list.some(d=>d.forms?.some(f=>f.g===q)))list.unshift(unknown(q));
   const summary=[o.rad&&'Ключ '+o.rad,o.n&&o.n+' черт',o.part&&'Состав '+o.part,o.region&&regions[o.region][0],o.kind==='c'?'Иероглифы':o.kind==='w'?'Слова':''].filter(Boolean).join(' · ');
-  $('#results').innerHTML=(active?'<div class="section"><b>'+esc(summary)+'</b>'+btn('reset','Сбросить','','action')+'</div>':'')+section(cmp?'Общие слова':'Результаты',list.length?'<div class="listgrid">'+list.slice(0,limit).map(d=>result(d,q,o)).join('')+'</div>':empty('Ничего не найдено','Попробуйте другое написание или снимите фильтры.'))+(list.length>limit?btn('more','Показать ещё','','primary'):'');
+  $('#results').innerHTML=(active?'<div class="section"><b>'+esc(summary)+'</b>'+btn('reset','Сбросить','','action')+'</div>':'')+section(cmp?'Общие слова':'Результаты',list.length?'<div class="listgrid">'+list.map(d=>result(d,q,o)).join('')+'</div>':empty('Ничего не найдено','Попробуйте другое написание или снимите фильтры.'));
+  if(list.length)fillList($('#results .listgrid'),opts,list,d=>result(d,q,o));
 }
 function options(map,selected){return Object.entries(map).map(([v,t])=>'<option value="'+esc(v)+'" '+(selected===v?'selected':'')+'>'+esc(t)+'</option>').join('')}
 function popup(title,body){
@@ -287,17 +373,16 @@ function filters(){
 }
 function componentTiles(){
   const mode=user.script||'t', input=$('#componentQuery').value.trim();
-  const map=componentMap(), groups=new Map();
-  for(const [g,hits] of map){
+  const groups=new Set();
+  for(const g of componentMap().keys()){
     const label=partForm(g,mode);
     if(input&&!partGroup(g).some(c=>input.includes(c)))continue;
-    groups.set(label,(groups.get(label)||0)+hits.size);
+    groups.add(label);
   }
-  const list=[...groups].sort((a,b)=>b[1]-a[1]);
-  const size=st.tiles||180;
-  $('#components').innerHTML='<div class="radgrid">'+list.slice(0,size).map(([g])=>
-    btn('facet',han(g,mode),g,'tile')).join('')+'</div>'+
-    (list.length>size?btn('tiles','Показать ещё','','secondary'):'');
+  const strokes=g=>Number(glyphs[g]?.[1]?.split(' ')[0])||Infinity;
+  const list=[...groups].sort((a,b)=>strokes(a)-strokes(b)||a.codePointAt(0)-b.codePointAt(0));
+  $('#components').innerHTML='<div class="radgrid">'+list.map(g=>
+    btn('facet',han(g,mode)+'<small>'+(Number.isFinite(strokes(g))?strokes(g):'—')+'</small>',g,'tile')).join('')+'</div>';
   $('#componentGo').disabled=!input;
 }
 async function catalog(){
@@ -386,7 +471,8 @@ function word(d,extra=[]){
     const item=d.items.find(i=>i.lang===l)||extra.find(i=>i.lang===l);
     const heading='<h3><span class="langTag">'+shortLang[l]+'</span>'+langs[l]+'</h3>';
     if(!item)return '<div class="readingBlock">'+heading+'<small>Нет данных</small></div>';
-    const spellings=[...new Set([item.text,item.han].filter(Boolean).flatMap(s=>s.split('/')))];
+    const ideographs=['k','v'].includes(l)?writtenForms(item):[];
+    const spellings=[...new Set(ideographs.length?ideographs:[item.text,item.han].filter(Boolean).flatMap(s=>s.split('/')))];
     const related=extra.filter(i=>i.lang===l&&i!==item);
     const sounds=[item,...related].flatMap(i=>[nativeReading(l,i.reading),l==='k'?i.text:l==='j'?'':i.ipa,l==='z'?zhuyin(i.reading):'']).filter(Boolean);
     const source=item.source?'<small>'+esc(item.source)+'</small>':'';
@@ -399,7 +485,7 @@ function word(d,extra=[]){
   const comparison=single?'':section('Соответствие','<b class="badge '+esc(status)+'">'+esc(status==='confirmed'?'Ложные друзья · подтверждено':names[status]||names.unknown)+'</b><p>'+esc(d.note)+'</p>'+(d.status==='false'?btn('confirm',user.votes[d.id]?'Снять подтверждение':'Подтвердить различие','','secondary'):''));
   const grouped=new Map();
   for(const i of d.items){
-    const value='<div class="meaning">'+esc(gloss(i,d))+'</div>'+original(i);
+    const value='<div class="meaning">'+formattedMeaning(gloss(i,d))+'</div>'+original(i);
     grouped.set(value,[...grouped.get(value)||[],shortLang[i.lang]]);
   }
   const meanings=[...grouped].map(([value,labels])=>'<div class="sense">'+
@@ -407,11 +493,14 @@ function word(d,extra=[]){
   const japanese=d.items.find(i=>i.lang==='j');
   const kolobok=japanese?(d.article?.japanese||[]).filter(([t,r,m,uid])=>uid!==japanese.uid&&
     japanese.text.split('/').includes(t)&&(!japanese.reading||japanese.reading.split(/[ ·/]+/).some(k=>strip(k)===strip(r)))):[];
-  const supplement=kolobok.map(([t,r,m,uid])=>'<div class="sense"><div><small>Колобок · '+esc(t)+' '+esc(r)+'</small><p class="sampleText">'+esc(m)+'</p>'+
+  const supplement=kolobok.map(([t,r,m,uid])=>'<div class="sense"><div><small>Колобок · '+esc(t)+' '+esc(r)+'</small><div class="sampleText">'+formattedMeaning(m)+'</div>'+
     btn('open','Открыть статью',pack([uid,'','']),'action')+'</div></div>').join('');
-  const aliases=[...new Set(d.items.flatMap(writtenForms))].filter(s=>s!==d.base);
+  const first=d.items[0];
+  const title=single&&['k','v'].includes(first.lang)&&writtenForms(first)[0]||d.base;
+  const aliases=[...new Set(d.items.flatMap(writtenForms))].filter(s=>s!==title);
   const plate='<div class="plate wordTitle">'+ornament('left')+ornament('right')+
-    '<h1 class="han" lang="'+(single?tags[d.items[0].lang]:'zh-Hant')+'">'+esc(d.base)+'</h1>'+
+    '<h1 class="han" lang="'+(single?tags[d.items[0].lang]:'zh-Hant')+'">'+esc(title)+'</h1>'+
+    (user.readings&&single&&title!==first.text&&['k','v'].includes(first.lang)?'<small class="nativeForm">'+esc(first.text)+'</small>':'')+
     (aliases.length?'<div class="plateLabel">'+esc(aliases.join(' / '))+'</div>':'')+'<small>'+esc(d.pos)+'</small></div>';
   return '<article class="folio wordFolio">'+wordFacts(d)+'<div class="centerpiece">'+plate+
     detailBody('<section class="senses"><h2>'+ornament('mark')+'Переводы</h2>'+languageSwitch(d)+meanings+supplement+'</section>'+comparison)+'</div>'+
@@ -433,21 +522,20 @@ async function detail(){
   if(f){
     main.innerHTML=details(d,f);
     centerGlyph();
-    await relatedWords(d,f,id);
   }else{
     extra=await relatedReadings(d);
     if(id!==tick)return;
     main.innerHTML='<div class="wordPage">'+word(d,extra)+'</div>'+section('Моя заметка','<p class="note">'+esc(user.notes[key(x)]||'')+'</p>'+btn('note',icon('pen')+'Заметка и коллекции','','secondary'));
   }
   if(id!==tick)return;
-  if(st.panel)await showPanel(d,id);
+  if(f||st.panel)await showPanel(d,id);
   if(installed?.translator&&(!f||!d.article?.bkrs.length)&&!d.id.startsWith('c:reference:')&&current===d&&user.meaningLang==='ru'&&[d,...d.items||[]].some(i=>i.en&&!i.ru)){
     try{
       const translated=await request('translate',{id:d.id});
       if(current!==d||st.page!=='detail'||user.meaningLang!=='ru'||st.x[0]!==d.id)return;
       translated.article=d.article;
       current=prepareForms(translated);
-      if(f)$('.senses').outerHTML=senses(translated,f);
+      if(f){if(!st.panel||st.panel==='meaning')await showPanel(current,id)}
       else {$('.wordPage').innerHTML=word(translated,extra);await showPanel(translated,id)}
     }catch{
       if(st.page==='detail'&&current===d&&$('.translation small'))$('.translation small').textContent='Перевод недоступен. Показан оригинал.';
@@ -503,7 +591,7 @@ function settings(){
   }
 }
 async function render(){
-  tick++;style();chrome();
+  loading?.abort();tick++;style();chrome();
   if(st.page!=='detail')main.classList.remove('hasFolio');
   if(st.page==='detail')await detail();
   else if(st.page==='catalog')await catalog();
@@ -527,11 +615,10 @@ async function action(a,v){
     case 'purge':popup('Очистить историю?',btn('remove','Очистить','','primary')+btn('dismiss','Отмена','','secondary'));break;
     case 'remove':user.history=[];save();modal.close();render();break;
     case 'spelling':st.spelling=Number(v);$('#facts').outerHTML=wordFacts(current);break;
-    case 'form':st.wordLang='';st.limit=12;st.x=ref(current,current.forms[Number(v)]);user.history=[st.x,...user.history.filter(x=>key(st.x)!==key(x))].slice(0,50);save();st.tab='info';render();window.scrollTo(0,0);break;
+    case 'form':st.x=ref(current,current.forms[Number(v)]);user.history=[st.x,...user.history.filter(x=>key(st.x)!==key(x))].slice(0,50);save();st.tab='info';render();window.scrollTo(0,0);break;
     case 'script':user.script=v;save();render();break;
-    case 'tiles':st.tiles=(st.tiles||180)+240;componentTiles();break;
     case 'components':if(st.parts?.trim())go({page:'home',q:'',filters:{part:st.parts.trim()}});break;
-    case 'tab':st.tab=v;st.limit=30;render();break;
+    case 'tab':st.tab=v;render();break;
     case 'relation':{
       const [lang,q]=JSON.parse(v);
       go({page:'home',q,lang,filters:{}});break;
@@ -542,11 +629,9 @@ async function action(a,v){
       const selector={facts:'#facts',readings:'#readings',variants:'.variants',words:'#words'}[v];
       $(selector).scrollIntoView({block:'start'}); break;
     }
-    case 'wordMode':case 'wordLang':{
-      st[a]=v;st.limit=12;
-      await relatedWords(current,chooseForm(current,st.x[1],{},st.x[2]),++tick);
-      break;
-    }
+    case 'sectionLang':
+      st.languages={...st.languages,[st.panel||'meaning']:v};
+      await showPanel(current,tick);break;
     case 'showReadings':user.readings=true;save();render();break;
     case 'meaningLang':user.meaningLang=v;save();await render();break;
     case 'nomGlyph':openCard(['c:reference:'+v,v,nomType[v]==='nom'?'n':'v']);break;
@@ -560,19 +645,13 @@ async function action(a,v){
       go({page:'home',q:'',filters:{[k]:k==='n'?Number(v):v}});break;
     }
     case 'min':st.min=Number(v);render();break;
-    case 'shared':st.shared=!st.shared;st.lang='';st.filters={};st.limit=30;render();break;
-    case 'lang':st.shared=false;st.lang=v;st.limit=30;render();break;
-    case 'more':
-      if(st.page==='detail'){
-        st.limit=(st.limit||12)+12;
-        await relatedWords(current,chooseForm(current,st.x[1],{},st.x[2]),++tick);
-      }else{st.limit=(st.limit||30)+30;render()}
-      break;
+    case 'shared':st.shared=!st.shared;st.lang='';st.filters={};render();break;
+    case 'lang':st.shared=false;st.lang=v;render();break;
     case 'try':go({page:'home',q:v,filters:{}});break;
     case 'filter':filters();break;
     case 'dismiss':modal.close();break;
-    case 'clear':st.q='';st.limit=30;await render();$('#q').focus();break;
-    case 'reset':modal.close();st.shared=false;st.filters={};st.lang='';st.limit=30;render();break;
+    case 'clear':st.q='';await render();$('#q').focus();break;
+    case 'reset':modal.close();st.shared=false;st.filters={};st.lang='';render();break;
     case 'palette':popup('Оформление',themeChoices());break;
     case 'theme':
       if(!Object.hasOwn(themes,v))break;
@@ -596,9 +675,9 @@ document.addEventListener('click',e=>{
   if(b)action(b.dataset.a,b.dataset.v).catch(fail);
 });
 function searchInput(e){
-  if(e.target.id==='componentQuery'&&!e.isComposing){st.parts=e.target.value;st.tiles=180;componentTiles();return}
+  if(e.target.id==='componentQuery'&&!e.isComposing){st.parts=e.target.value;componentTiles();return}
   if(e.target.id!=='q'||e.isComposing)return;
-  st.q=e.target.value;st.limit=30;$('.clear').classList.toggle('hidden',!st.q);results().catch(fail);
+  st.q=e.target.value;$('.clear').classList.toggle('hidden',!st.q);results().catch(fail);
 }
 document.addEventListener('input',searchInput);
 document.addEventListener('compositionend',searchInput);
@@ -623,7 +702,7 @@ document.addEventListener('submit',e=>{
     const o={kind:fd.get('kind'),region:fd.get('region'),n:Number(fd.get('n')),rad:fd.get('rad').trim(),part:fd.get('part').trim()};
     if(o.kind==='w'&&(o.n||o.region||o.rad||o.part)){e.target.querySelector('p').textContent='Для поиска по форме выберите «Иероглифы» или «Все».';return}
     st.shared=false;
-    st.filters=Object.fromEntries(Object.entries(o).filter(([,v])=>v));st.limit=30;
+    st.filters=Object.fromEntries(Object.entries(o).filter(([,v])=>v));
   }else if(e.target.id==='note'){
     const name=fd.get('name').trim(),groups=new Set(fd.getAll('groups'));
     if(name)groups.add(name);

@@ -73,12 +73,12 @@ em{color:#99694a;font-style:normal;padding:0 3px}
   border-bottom:1px solid var(--line);overflow-wrap:anywhere;line-height:1.4
 }
 .resultText,.resultForms{display:grid;min-width:0;gap:6px}
-.resultText small{font-size:.77rem;line-height:1.4}
+.resultText small{order:3;font-size:.77rem;line-height:1.4}
 .resultText .flag{width:17px;height:12px;vertical-align:-1px;margin-right:7px}
 .resultText strong{font-size:1.04rem;font-weight:510;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .resultHead{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;color:var(--text);line-height:1.26}
 .resultHead .han{font-size:calc(1.82rem * var(--scale));font-weight:650;letter-spacing:.015em}
-.resultHead .han:lang(vi){font-family:inherit;letter-spacing:normal}
+.resultHead .han:lang(vi){letter-spacing:normal}
 .resultVariants{font-size:calc(1.32rem * var(--scale));color:var(--a);font-weight:520}
 .resultReadings{display:grid;gap:3px;color:var(--sub);font-size:.96rem}
 .resultReadings>span{display:flex;gap:8px;align-items:baseline}

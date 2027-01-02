@@ -26,6 +26,8 @@ const assert=require('node:assert/strict');
   assert.equal(await p.evaluate(()=>qatt('123')), '');
   await find('𡗶');
   assert.match(await p.innerText('.readings'),/trời/);
+  assert.equal(await p.locator('.nomPanel').count(),0);
+  await click('sectionLang','v');
   assert.match(await p.innerText('.nomPanel'),/sky/);
   assert.match(await p.innerText('.variants'),/Тьы-ном/);
   assert.ok(await p.locator('.nomPanel [data-a="nomGlyph"]').count()>0);
@@ -51,6 +53,12 @@ const assert=require('node:assert/strict');
   await dragon.click();
   assert.match(await p.innerText('#results'),/龍|龙/);
   await click('page','catalog');await click('tab','part');
+  for(const mode of ['c','t']){
+    await click('script',mode);
+    const counts=await p.locator('#components .tile small').allTextContents();
+    assert.ok(counts.length>180&&counts.every((v,i)=>!i||(+v||Infinity)>=(+counts[i-1]||Infinity)));
+  }
+  await click('script','c');
   await p.fill('#componentQuery','讠');
   assert.match(await p.innerText('#components'),/讠/);
   await click('script','t');

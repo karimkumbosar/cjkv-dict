@@ -117,6 +117,11 @@ function regionalForms(g){
 function prepareForms(d){
   if(!d.forms)return d;
   const head=d.head||d.forms[0].g;
+  if(d.source?.startsWith('Стартовая')&&!d.eumhun){
+    const [meaning,sound]=d.read[2].split(' ');
+    d.eumhun=sound?sound.split('·').map(s=>[meaning,s]):[];
+    if(sound)d.read=[d.read[0],d.read[1],sound,d.read[3]];
+  }
   if(!d.source?.startsWith('Стартовая')){
     const variants=regionalForms(head);
     if(variants.length===1&&variants[0].r==='n')d.forms=d.forms.filter(f=>f.g!==head||f.r==='n');
@@ -200,13 +205,17 @@ function withParts(input){
   return [...set||[]].sort((a,b)=>Number(glyphs[a][1].split(' ')[0])-Number(glyphs[b][1].split(' ')[0]));
 }
 function referenceSearch(o,existing){
+  return [...references(o,existing)];
+}
+function* references(o,existing){
   const {q='',lang='',limit=60,rad,n,part,region,min,kind,member}=o;
   if(min||member||kind==='w')return [];
   const filter=rad||n||part||region, term=strip(q);
   if(!filter&&!term)return [];
   if(!nomKey(q)&&!isHan(q)&&/\p{Script=Han}/u.test(q))return [];
-  const found=[], seen=new Set(existing.flatMap(d=>n?[d.head||d.forms?.[0]?.g]:d.forms?.map(f=>f.g)||[]));
-  function add(g,rank){
+  let count=0;
+  const seen=new Set(existing.flatMap(d=>n?[d.head||d.forms?.[0]?.g]:d.forms?.map(f=>f.g)||[]));
+  function* add(g,rank){
     if(seen.has(g)||!glyphs[g])return;
     const d=glyphDoc(g);
     if(lang&&!d.langs.includes(lang))return;
@@ -215,12 +224,12 @@ function referenceSearch(o,existing){
     }
     if(filter&&!d.forms.some(f=>f.g===g&&matches(f,o)))return;
     if(filter)d.forms.sort((a,b)=>Number(b.g===g)-Number(a.g===g));
-    seen.add(g);found.push({d,rank});
+    seen.add(g);count++;yield {d,rank};
   }
-  if(isHan(q)||nomKey(q)){add(q,0);return found}
+  if(isHan(q)||nomKey(q)){yield* add(q,0);return}
   if(term&&(!lang||lang==='v')){
-    for(const g of exactNom.get(q.toLowerCase().normalize('NFC'))||[])if(found.length<limit)add(g,1);
-    for(const g of nomSearch.get(term)||[])if(found.length<limit)add(g,2);
+    for(const g of exactNom.get(q.toLowerCase().normalize('NFC'))||[])if(count<limit)yield* add(g,1);
+    for(const g of nomSearch.get(term)||[])if(count<limit)yield* add(g,2);
   }
   if(term){
     let low=0,high=readingTerms.length;
@@ -228,27 +237,26 @@ function referenceSearch(o,existing){
       const mid=(low+high)>>1;
       if(readingTerms[mid]<term)low=mid+1;else high=mid;
     }
-    for(let i=low;i<readingTerms.length&&found.length<limit;i++){
+    for(let i=low;i<readingTerms.length&&count<limit;i++){
       const token=readingTerms[i];
       if(!token.startsWith(term))break;
       for(const [,l,g] of readingIndex[token].matchAll(/([zjkv])(.{1})/gu)){
-        if(!lang||lang===l)add(g,token===term?1:4);
-        if(found.length>=limit)break;
+        if(!lang||lang===l)yield* add(g,token===term?1:4);
+        if(count>=limit)break;
       }
     }
     if(!desktop&&term.length>=3&&/^[a-z]+$/.test(term)){
       for(const g of glyphOrder){
-        if(found.length>=limit)break;
-        if(glyphs[g][3].toLowerCase().startsWith(term))add(g,3);
+        if(count>=limit)break;
+        if(glyphs[g][3].toLowerCase().startsWith(term))yield* add(g,3);
       }
     }
   }else if(filter){
     for(const g of part?withParts(part):glyphOrder){
       const row=glyphs[g];
       if(rad&&!row[0].includes(keyNumber(rad))||n&&!row[1].split(' ').includes(String(n)))continue;
-      add(g,0);
-      if(found.length>=limit)break;
+      yield* add(g,0);
+      if(count>=limit)break;
     }
   }
-  return found;
 }

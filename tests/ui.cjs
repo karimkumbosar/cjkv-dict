@@ -29,6 +29,10 @@ const path=require('node:path');
     await width();
     await click('back');
   }
+  for(const [q,expected] of [['學生',['學生','學','生']],['龍水',['龍','水']]]){
+    await l('#q').fill(q);
+    assert.deepEqual((await p.locator('.listgrid .resultHead .han').allInnerTexts()).slice(0,expected.length),expected);
+  }
   await l('#q').fill('发');
   assert.equal(await p.locator('.result .resultHead').count(),2);
   assert.equal(await p.locator('.result .sample').count(),0);
@@ -41,16 +45,17 @@ const path=require('node:path');
       await click('lang',lang);
       await l('#q').fill(q);
       const row=l('.listgrid .result');
-      assert.equal(await row.locator('.resultHead .han').innerText(),q);
-      assert.equal(await row.locator('.resultVariants').innerText(),'學生');
+      assert.equal(await row.locator('.resultHead .han').innerText(),'學生');
+      assert.equal(await row.locator('.qatt').count(),0);
       const left=await row.locator('.resultText').boundingBox();
-      const right=await row.locator('.resultHead').boundingBox();
+      const right=await row.locator('.resultReadings').boundingBox();
+      const title=await row.locator('.resultHead').boundingBox();
+      assert.ok(title.y+title.height<=(await row.locator('.resultText strong').boundingBox()).y);
       assert.ok(left.x+left.width<=right.x);
       if(lang==='k'){
         const read=row.locator('.resultReadings');
         assert.match(await read.innerText(),/학생/);
         assert.doesNotMatch(await read.innerText(),/haksaeng/);
-        assert.ok((await read.boundingBox()).y>=right.y+right.height);
       }
       await width();
     }

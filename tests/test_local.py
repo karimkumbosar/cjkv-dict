@@ -94,6 +94,14 @@ class LocalIndex(unittest.TestCase):
         self.assertEqual(len(lookup.find(self.db,{'member':'銀','kind':'w','min':4})),1)
         self.assertEqual(lookup.find(self.db,{'q':'" OR *'}),[])
 
+    def test_scan_continues_beyond_preview(self):
+        library = lookup.Library([self.db])
+        query = {'q':'银行','lang':'z','limit':1}
+        self.assertEqual(len(library.search(query)),1)
+        self.assertEqual({d['base'] for d in library.scan(query)}, {'银行','银行业','银行家'})
+        self.assertEqual(list(library.scan({'lang':'j','q':'ginko'})),[])
+        self.assertTrue(all(len(d['langs'])==4 for d in library.scan({'min':4,'q':'銀'})))
+
     def test_native_search(self):
         for lang,text in [('k','hak'), ('j','ginkou'), ('v','ぎんこう'), ('j','은행')]:
             self.assertEqual(lookup.find(self.db,{'lang':lang,'q':text}),[])

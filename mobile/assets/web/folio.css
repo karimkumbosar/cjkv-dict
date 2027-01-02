@@ -46,7 +46,7 @@ main.hasFolio{max-width:1360px}
 .strokeLink{color:var(--a);background:var(--tint);border-radius:40px;font-size:.88rem;padding:8px 14px;font-weight:570;gap:6px}
 .strokeLink svg{width:16px;height:16px}
 .senses{margin-top:26px}
-.senses h2,.wordHeading h2{font-size:1.25rem;letter-spacing:-.025em}
+.senses h2{font-size:1.25rem;letter-spacing:-.025em}
 .sense{display:flex;align-items:flex-start;gap:13px;margin:18px 0 0;line-height:1.4;overflow-wrap:anywhere}
 .number,.langTag{display:inline-grid;place-items:center;border-radius:8px;color:var(--a);background:var(--tint);min-width:27px;height:27px;font-size:.86rem;font-weight:630;flex:none}
 .sense h3,.readingBlock h3{margin:0;font-size:1.06rem;font-weight:610}
@@ -70,15 +70,10 @@ main.hasFolio{max-width:1360px}
 .references h2{font-size:.91rem}
 .references p{margin:8px 0;font-size:.83rem}
 #words{border-top:1px solid color-mix(in srgb,var(--line),var(--sub) 30%);padding:21px 0 8px}
-.wordHeading,.segmented,.wordLanguages,.wordRow,.equivalents,.equivalents>span{display:flex;align-items:center}
-.wordHeading{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.wordHeading .han{font-size:1.4rem}
+.segmented,.wordRow,.equivalents,.equivalents>span{display:flex;align-items:center}
 .segmented{background:color-mix(in srgb,var(--line) 62%,var(--bg));border-radius:11px;padding:4px;font-size:.86rem}
 .segmented button{padding:6px 12px;color:var(--sub);border-radius:8px}
 .segmented button.selected{background:var(--card);color:var(--a);box-shadow:0 1px 4px #0001;font-weight:600}
-.wordLanguages{gap:4px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.wordLanguages button{font-size:.87rem;color:var(--sub);padding:6px 0 10px;border-bottom:2px solid transparent}
-.wordLanguages .selected{color:var(--a);border-color:var(--a)}
 .wordRow{text-align:left;gap:16px;width:100%;justify-content:flex-start;padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .wordRow>svg{margin-left:auto;width:17px;color:var(--sub)}
 .lexeme{font-size:calc(1.36rem * var(--scale));min-width:25%;max-width:42%}
@@ -105,7 +100,6 @@ main.hasFolio{max-width:1360px}
 .language .action{margin-right:12px}
 .detailgrid>div{min-width:0}
 .detailgrid .wordTitle h1{line-height:1.45}
-.wordHint{margin:14px 0;display:block}
 .myNote{margin-top:10px}
 .myNote .action{gap:8px}
 .myNote svg{width:17px}
@@ -188,11 +182,11 @@ main.hasFolio{max-width:1360px}
 .variants .keyItem small{overflow-wrap:anywhere}
 
 .viPair+.viPair{border-top:1px dotted var(--line);margin-top:10px;padding-top:7px}
-.qattLine,.resultReadings>.qattLine{display:flex;gap:12px;align-items:center;color:var(--a);margin:4px 0}
+.qattLine{display:flex;gap:12px;align-items:center;color:var(--a);margin:4px 0}
 .viPair .qattLine{justify-content:space-between}
 .qattLine b{font:600 .72rem/1.35 "Segoe UI",sans-serif;letter-spacing:.07em;color:var(--sub)}
 .qatt{font:normal 1.65rem/1.45 SiyuPen;letter-spacing:normal;word-break:normal;overflow-wrap:anywhere;min-width:0}
-.resultReadings .qatt{font-size:1.28rem}
+
 .qattHelp{display:block;color:var(--sub);margin-top:6px}
 .nomPanel{margin-top:24px}
 .nomPanel small{color:var(--sub)}
@@ -208,7 +202,31 @@ main.hasFolio{max-width:1360px}
 .detailTabs .selected{background:var(--a);color:var(--tint)}
 .componentButtons{display:flex;gap:6px;flex-wrap:wrap;justify-content:end;margin-top:8px}
 #moreBody{overflow-wrap:anywhere;min-width:0}
-#moreBody .wordRow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}
 .sampleText{white-space:pre-line;line-height:1.55;border-left:2px solid var(--a);padding-left:12px}
 #primaryBody[hidden]{display:none}
-.bkrsText{white-space:pre-line;line-height:1.75;overflow-wrap:anywhere;margin:10px 0 20px}
+.characterTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.characterTabs .chip{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+.sectionLanguages{display:flex;justify-content:center;gap:6px;margin-bottom:16px}
+.sectionLanguages .chip{font-size:.82rem;font-weight:650;letter-spacing:.04em;justify-content:center;min-width:0;padding:7px 14px}
+.sectionLanguages .selected{color:var(--a);background:var(--tint);border-color:var(--a)}
+#charBody .senses{margin-top:0}
+.panelContent,.dictionarySense,.numbered>span{min-width:0;overflow-wrap:anywhere}
+.dictionarySense{border-top:1px solid var(--line);padding-top:16px}
+.dictionarySense small{font-weight:600;letter-spacing:.04em;color:var(--a)}
+.dictionarySense h3{margin:4px 0;font-weight:550}
+.numbered{display:grid;grid-template-columns:2em 1fr;gap:6px;margin:.45em 0}
+.numbered b{font-variant-numeric:tabular-nums;color:var(--a);font-weight:600}
+.senseTitle{font-weight:650;margin:1em 0 .45em;padding-left:10px;border-left:3px solid var(--a)}
+.meaning em,.bkrsText em{color:var(--sub)}
+.meaning>div+div,.bkrsText>div+div{margin-top:.45em}
+.wordFolio .language:has(.han:is(:lang(ko),:lang(vi))) .pron,.wordFolio .viWord,.nativeForm{font-size:.88rem;color:var(--sub)}
+#charBody .wordRow{gap:12px}
+#charBody .equivalents{flex-wrap:wrap}
+#charBody .wordRow>span{min-width:0}
+.listgrid .result:nth-child(n+40),.panelContent .wordRow:nth-child(n+40),#components .tile:nth-child(n+120){content-visibility:auto;contain-intrinsic-size:auto 110px}
+#components .tile:nth-child(n+120){contain-intrinsic-size:auto 72px}
+@media (max-width:480px),(min-width:920px) and (max-width:1150px){
+  .characterTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sectionLanguages .chip{padding:7px 11px}
+}
+.bkrsText{line-height:1.75;overflow-wrap:anywhere;margin:10px 0 20px}

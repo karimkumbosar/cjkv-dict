@@ -86,11 +86,11 @@ function vietnameseReadings(g,base=''){
   const readings=[base,glyphs[g]?.[2][3],...Object.keys(nomSenses[g]||{})].filter(Boolean).flatMap(v=>v.split(/[\s,;/·]+/));
   return [...new Set(readings.map(s=>s.toLowerCase()).filter(Boolean))];
 }
-function qattLine(text,small=false){
+function qattLine(text){
   if(!user.readings||!text)return '';
   const encoded=qatt(text);
   if(!encoded)return '';
-  if(!penReady)return small?'':'<small class="qattHelp">Для QATT нужен шрифт Pen. Запустите Siyu.cmd --install или установите Pen в системе.</small>';
+  if(!penReady)return '<small class="qattHelp">Для QATT нужен шрифт Pen. Запустите Siyu.cmd --install или установите Pen в системе.</small>';
   return '<span class="qattLine"><b>QATT</b><span class="qatt" title="'+esc(text)+'" aria-label="QATT · '+esc(text)+'">'+encoded+'</span></span>';
 }
 function vietnamesePanel(g,read){
@@ -115,7 +115,7 @@ function nomFacts(g){
   }).join('');
   const links=Object.entries(nomLinks[g]||{}).map(([h,key])=>nomButton(h)+' <small>'+esc(({kSemanticVariant:'близкое значение',kSpecializedSemanticVariant:'частное значение',kZVariant:'графический вариант'})[key]||key)+'</small>').join(' ');
   if(!type&&!details&&!links)return '';
-  return '<section class="nomPanel paperPanel"><h2>Вьетнам · '+esc(types[type]||'Hán Nôm')+'</h2>'+
+  return '<section class="nomPanel"><h2>'+esc(g)+' · '+esc(types[type]||'Hán Nôm')+'</h2>'+
     (classification?'<small>'+esc(classification)+' · '+esc(codes[classification])+'</small>':'')+details+
     (links?'<div class="nomLinks">Связанные знаки<br>'+links+'</div>':'')+
     '<small>Nôm Na Việt · Unihan · Wiktionary (Kaikki)</small></section>';

@@ -231,7 +231,7 @@ def containing(db, glyphs, lang, limit):
     for g in glyphs:
         for l in lang or 'zjkv':
             for row in db.execute('SELECT w.* FROM members m JOIN words w USING(id) '
-                                  'WHERE g=? AND m.lang=? ORDER BY priority,m.id LIMIT ?', (g,l,limit+20)):
+                                  'WHERE g=? AND m.lang=? ORDER BY priority,m.id LIMIT ?', (g,l,limit+20 if limit>=0 else -1)):
                 if any(g in s and len(s)>1 for s in (row['text']+'/'+row['han']).split('/')):
                     yield word(row)
 
@@ -294,7 +294,7 @@ class Library:
         return info
 
     def article(self,terms):
-        out = {'bkrs':[], 'examples':{l:[] for l in 'zjkv'}, 'syn':[], 'ant':[], 'japanese':[]}
+        out = {'bkrs':[], 'definitions':{l:[] for l in 'zjkv'}, 'eumhun':[], 'examples':{l:[] for l in 'zjkv'}, 'syn':[], 'ant':[], 'japanese':[]}
         def put(items,value):
             if value and value not in items:
                 items.append(value)
@@ -314,6 +314,16 @@ class Library:
                     lang=row['lang']
                     if l and lang!=l:
                         continue
+                    if not l and text in (row['text']+'/'+row['han']).split('/'):
+                        info=item(row)
+                        meaning=info.get('ru') or info.get('en') or info.get('zh')
+                        if meaning:
+                            put(out['definitions'][lang],[info['source'],row['text'],info['reading'],meaning])
+                        if lang=='k' and row['text']==text:
+                            for pair in re.split(r'[,/]',row['reading']):
+                                m=re.fullmatch(r'([가-힣 ]+)\s+([가-힣])',pair.strip())
+                                if m:
+                                    put(out['eumhun'],[m[1],m[2]])
                     if db is self.context and lang=='j':
                         put(out['japanese'],[row['text'],row['reading'],row['meaning'],row['uid']])
                     if db is self.databases[0] and lang=='z':
@@ -387,6 +397,33 @@ class Library:
                     merged.setdefault(d['id'],d)
                 ordered=list(merged.values())
         return [self.enrich(d) for d in ordered[:limit]]
+
+    def scan(self, o):
+        """Continue a ranked preview with an uncapped read-only cursor."""
+        raw=o.get('q','')[:100]
+        q,lang=fold(raw),o.get('lang','')
+        kind,minimum=o.get('kind'),int(o.get('min',0))
+        member=o.get('member','')[:32]
+        if not allowed(raw,lang) or o.get('part'):
+            return
+        shape=any(o.get(k) for k in ('n','region','rad'))
+        for index,db in enumerate(self.all):
+            if kind!='w' and not minimum and not member and db!=self.context:
+                for d,_ in characters(db,o,q,-1):
+                    yield d
+            if kind=='c' or shape:
+                continue
+            if not minimum and (db!=self.context or lang in ('','j')):
+                if q and not member:
+                    glyphs=raw if HAN.fullmatch(raw) else o.get('readGlyphs','')
+                    yield from containing(db,glyphs,lang,-1)
+                for d,_ in regional(db,q,raw,lang,member,-1):
+                    yield d
+            if not lang and db!=self.context:
+                for d,_ in comparisons(db,q,member,minimum,-1):
+                    if index:
+                        d['id']='w:shared:extra:'+d['base']
+                    yield d
 
     def fetch(self, uid):
         if uid.startswith('w:shared:extra:'):

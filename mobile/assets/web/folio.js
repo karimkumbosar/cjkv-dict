@@ -24,7 +24,16 @@ function readingRows(d,f){
     }else if(l==='j'){
       pairs.push(['Онъёми',pieces.filter(s=>/[ァ-ヿ]/.test(s)).join(', ')],
                  ['Кунъёми',pieces.filter(s=>!/[ァ-ヿ]/.test(s)).join(', ')]);
-    }else pairs.push(['Чтение',pieces.join(', ')]);
+    }else{
+      const sounds=new Set(pieces.filter(s=>/^[가-힣]$/.test(s)));
+      const hints=new Set();
+      for(const [meaning,sound] of [...d.eumhun||[],...d.article?.eumhun||[]]){
+        if(!pieces.length||sounds.has(sound)){
+          sounds.add(sound);hints.add(meaning);
+        }
+      }
+      pairs.push(['음독 · ымдок',[...sounds].join(', ')||'—'],['훈독 · хундок',[...hints].join(', ')||'—']);
+    }
     return '<div class="readingBlock"><h3><span class="langTag">'+shortLang[l]+'</span>'+langs[l]+'</h3>'+
       (pairs.some(p=>p[1])?pairs.filter(([,v])=>v).map(([label,v])=>'<div class="readLine"><span>'+label+'</span><strong lang="'+tags[l]+'">'+esc(v)+'</strong></div>').join(''):'<small>Нет данных</small>')+'</div>';
   }).join('');
@@ -60,13 +69,57 @@ function information(d,f){
     '<p>Состав — BabelStone IDS, 27.06.2025. Числа в фигурных скобках обозначают компоненты без отдельного кода Unicode. Ключи — Unihan и данные статьи.</p>'+
     '<p>Этимология — '+esc(d.etymology||'нет данных')+'</p></details></aside>';
 }
-function senses(d,f){
-  const lines=(user.meaningLang==='en'&&d.en?null:d.senses)||gloss(d).split(/\r?\n/).filter(Boolean).map(meaning=>({meaning,examples:[]}));
-  const bk=d.article?.bkrs||[];
-  const line=(t,i)=>'<div class="sense"><span class="number">'+(i+1)+'</span><div><h3>'+esc(t)+'</h3></div></div>';
-  return '<section class="senses"><h2>'+ornament('mark')+(bk.length?'БКРС':'Значения')+'</h2>'+
-    (bk.length?bk.map(([g,read,meaning])=>'<h3>'+esc([g,read].filter(Boolean).join(' · '))+'</h3><div class="bkrsText">'+esc(meaning)+'</div>').join(''):
-      languageSwitch(d)+lines.map(({meaning},i)=>line(meaning,i)).join('')+original(d))+'</section>';
+function formattedMeaning(text){
+  return String(text||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{
+    if(/^[IVX]+(?:[.)]?\s|$)/.test(s))return '<div class="senseTitle">'+esc(s)+'</div>';
+    const match=s.match(/^(\d+[.)]|[а-яёa-z]\))\s*(.+)$/i);
+    const body=esc((match?match[2]:s).replace(/\s+([,;.])/g,'$1'))
+      .replace(/^(сущ\.|гл\.|прил\.|нареч\.|перен\.|уст\.|книжн\.|разг\.|букв\.)(\s|$)/,'<em>$1</em>$2');
+    return match?'<div class="numbered"><b>'+esc(match[1])+'</b><span>'+body+'</span></div>':'<div>'+body+'</div>';
+  }).join('');
+}
+function senses(d,f,l){
+  const bk=l==='z'?d.article?.bkrs||[]:[];
+  const defs=bk.length?bk.map(row=>['БКРС',...row]):d.article?.definitions?.[l]||[];
+  const nom=l==='v'?[...new Set([f.g,...d.forms.map(a=>a.g)])].map(nomFacts).join(''):'';
+  let contents=defs.map(([source,g,reading,meaning])=>
+    '<div class="dictionarySense"><small>'+esc(source)+'</small><h3>'+esc([g,reading].filter(Boolean).join(' · '))+
+    '</h3><div class="bkrsText">'+formattedMeaning(meaning)+'</div></div>').join('');
+  if(!contents&&!nom){
+    const lines=(l==='z'&&user.meaningLang!=='en'&&d.senses)||[{meaning:gloss(d)}];
+    contents=(l==='z'?'':'<small>Общее значение знака · отдельной статьи нет</small>')+languageSwitch(d)+
+      lines.map(({meaning},i)=>'<div class="sense"><span class="number">'+(i+1)+'</span><div>'+formattedMeaning(meaning)+'</div></div>').join('')+original(d);
+  }
+  return '<section class="senses">'+nom+contents+'</section>';
+}
+function charBody(){
+  return '<div class="detailTabs characterTabs">'+choices({meaning:'Значения',words:'Слова',examples:'Примеры',common:'Общие слова'},
+    'detailTab',st.panel||'meaning','chip')+'</div><div id="charBody" aria-live="polite"></div>';
+}
+async function charPanel(d,id){
+  loading?.abort();
+  const panel=st.panel||'meaning', common=panel==='common', l=st.languages?.[panel]||'z';
+  const f=chooseForm(d,st.x[1],{},st.x[2]);
+  const host=$('#charBody');
+  host.innerHTML=(common?'':'<div class="sectionLanguages">'+choices(shortLang,'sectionLang',l,'chip')+'</div>')+
+    '<div class="panelContent"></div>';
+  const box=host.lastElementChild;
+  if(panel==='meaning'){
+    box.innerHTML=senses(d,f,l);
+  }else if(panel==='examples'){
+    const examples=new Set(d.article?.examples?.[l]||[]);
+    for(const s of d.senses||[])for(const e of s.examples||[])if(e.lang===l)
+      examples.add(e.forms.join(' / ')+' — '+e.translation);
+    box.innerHTML=[...examples].map(s=>'<p class="sampleText">'+esc(s)+'</p>').join('')||'<p class="hint">Для этого языка примеров нет.</p>';
+  }else{
+    const opts={continuous:true,member:articleTerms(d).map(t=>t[0]).join(''),kind:'w',lang:common?'':l,min:common?2:0,limit:96};
+    box.innerHTML='<p role="status">Ищу слова…</p>';
+    const words=await find(opts);
+    if(id!==tick||!box.isConnected)return;
+    const draw=w=>common?sharedWord(w,f):regionWord(w,l,f);
+    box.innerHTML=words.map(draw).join('')||'<p class="hint">В словарях нет подходящих слов.</p>';
+    if(words.length)fillList(box,opts,words,draw);
+  }
 }
 function detailsTabs(){
   return '<div class="detailTabs">'+choices({meaning:'Значения',examples:'Примеры',links:'Связанные'},'detailTab',st.panel||'meaning','chip')+'</div>';
@@ -89,9 +142,11 @@ function articleTerms(d){
 }
 async function showPanel(d,id){
   const panel=st.panel||'meaning', box=$('#moreBody');
-  if(!box||id!==tick)return;
-  $('#primaryBody').hidden=panel!=='meaning';
+  if(id!==tick)return;
   document.querySelectorAll('.detailTabs button').forEach(b=>b.classList.toggle('selected',b.dataset.v===panel));
+  if(d.forms)return charPanel(d,id);
+  if(!box)return;
+  $('#primaryBody').hidden=panel!=='meaning';
   box.innerHTML='';
   if(panel==='meaning')return;
   const data=d.article||{}, terms=articleTerms(d);
@@ -110,48 +165,39 @@ async function showPanel(d,id){
     return;
   }
   box.innerHTML='<p role="status">Загружаю примеры…</p>';
-  const member=d.forms?terms.map(t=>t[0]).join(''):'';
   const limit=st.exampleLimit||15;
-  const groups=await Promise.all([...'zjkv'].map(async l=>{
+  const groups=[...'zjkv'].map(l=>{
     const examples=new Set(data.examples?.[l]||[]);
     for(const s of d.senses||[])for(const e of s.examples||[])if(e.lang===l)
       examples.add(e.forms.join(' / ')+' — '+e.translation);
     if(d.example&&d.items?.[0].lang===l)for(const e of d.example.split('\n'))examples.add(e);
-    const words=member?await find({member,lang:l,kind:'w',limit:limit+8}):[];
-    const rows=new Map();
-    for(const w of words){
-      const i=w.items.find(i=>i.lang===l);
-      if(!i||!writtenForms(i).some(s=>[...s].length>1))continue;
-      if(!rows.has(i.text))rows.set(i.text,regionWord(w,l,{g:member}));
-      if(w.example)examples.add(w.example);
-    }
     const items=[...examples].map(s=>'<p class="sampleText">'+esc(s)+'</p>');
-    return section(langs[l],(items.slice(0,limit).join('')+[...rows.values()].slice(0,limit).join(''))||
-      '<small>В источниках нет примеров</small>')+(rows.size>=limit||items.length>limit?btn('moreExamples','Ещё примеры','','secondary'):'');
-  }));
-  if(id===tick&&st.panel===panel)box.innerHTML=groups.join('');
+    return section(langs[l],items.slice(0,limit).join('')||
+      '<small>В источниках нет примеров</small>')+(items.length>limit?btn('moreExamples','Ещё примеры','','secondary'):'');
+  });
+  box.innerHTML=groups.join('');
 }
 function details(d,f){
   const paths=d.paths?.[f.g];
   const strokesButton=paths?btn('strokes',icon('play')+'Порядок черт','','strokeLink'):'';
-  const jumps='<div class="jumps">'+[['readings','Чтения'],['variants','Варианты'],['words','Слова']].map(([v,t])=>btn('jump',t,v,'chip')).join('')+'</div>';
+  const jumps='<div class="jumps">'+[['readings','Чтения'],['variants','Варианты']].map(([v,t])=>btn('jump',t,v,'chip')).join('')+'</div>';
   const plate='<div class="plate">'+ornament('left')+ornament('right')+
     '<div class="practice"><h1>'+han(f.g,f.r,'big')+'<i aria-hidden="true"></i></h1></div><div class="plateLabel">'+regions[f.r][0]+' · '+formTitle(d,f)+'</div>'+strokesButton+'</div>';
   const readings='<aside class="readings rail" id="readings"><div class="paperPanel"><h2>'+icon('sound')+'Чтения</h2>'+
     (user.readings?readingRows(d,f):btn('showReadings','Показать чтения','','action'))+'</div></aside>';
   const noteText=user.notes[key(st.x)]||'';
-  return '<article class="folio">'+information(d,f)+'<div class="centerpiece">'+plate+detailBody(senses(d,f)+nomFacts(f.g))+jumps+'</div>'+
-    readings+'<div class="continuation"><section id="words" aria-live="polite"></section>'+
+  return '<article class="folio">'+information(d,f)+'<div class="centerpiece">'+plate+charBody()+jumps+'</div>'+
+    readings+'<div class="continuation">'+
     '<div class="myNote">'+btn('note',icon('pen')+(noteText?'Изменить заметку':'Добавить заметку'),'','action')+
     '<p class="note">'+esc(noteText)+'</p></div></div></article>';
 }
 function regionWord(w,l,f){
   const item=w.items.find(i=>i.lang===l)||w.items[0];
   const forms=item.text.split('/');
-  const title=forms.find(x=>x.includes(f.g))||forms[0];
+  const title=(['k','v'].includes(l)&&writtenForms(item)[0])||forms.find(x=>x.includes(f.g))||forms[0];
   const wordLang=item.lang===regionLanguage[f.r]?regions[f.r][2]:tags[item.lang];
   return btn('open','<span class="lexeme" lang="'+wordLang+'">'+esc(title)+(item.han&&item.han!==title?'<small>'+esc(item.han)+'</small>':'')+'</span><span class="definition">'+
-    esc(gloss(item,w))+(user.readings&&item.reading?'<small>'+esc(nativeReading(l,item.reading))+'</small>':'')+
+    esc(gloss(item,w))+(user.readings&&(item.reading||title!==forms[0])?'<small>'+esc(['k','v'].includes(l)?item.text:nativeReading(l,item.reading))+'</small>':'')+
     '</span>'+icon('right'),pack(ref(w)),'wordRow');
 }
 function sharedWord(w,f,extraClass=''){
@@ -166,22 +212,6 @@ function sharedWord(w,f,extraClass=''){
     return '<span lang="'+tags[i.lang]+'"><small title="'+langs[i.lang]+'">'+flag(i.lang)+shortLang[i.lang]+'</small>'+esc(label)+'</span>';
   }).join('')+'</span></span>'+icon('right'),pack(ref(w)),extraClass+'wordRow commonWord');
 }
-async function relatedWords(d,f,id){
-  const shared=st.wordMode==='common',lang=st.wordLang||regionLanguage[f.r]||user.order[0];
-  const limit=st.limit||12;
-  const allForms=[...new Set(d.forms.map(a=>a.g))];
-  const member=allForms.join('');
-  const words=await find({member,kind:'w',lang:shared?'':lang,min:shared?2:0,limit:limit+1});
-  if(id!==tick)return;
-  const mode=choices({local:'Региональные',common:'Общие'},'wordMode',shared?'common':'local');
-  const selector=shared?'<small class="wordHint">Соответствия в двух и более языках. Значения могут различаться.</small>':
-    '<div class="wordLanguages">'+choices(langs,'wordLang',lang)+'</div>';
-  $('#words').innerHTML='<div class="wordHeading"><h2>Слова с '+han(f.g,f.r)+'</h2><div class="segmented">'+mode+'</div></div>'+selector+
-    (words.length?words.slice(0,limit).map(w=>shared?sharedWord(w,f):regionWord(w,lang,f)).join(''):
-      '<p class="wordHint">В подборке пока нет '+(shared?'общих слов.':'слов для этого языка.')+'</p>')+
-    (words.length>limit?btn('more','Показать ещё','','secondary'):'');
-}
-
 // Different regional fonts have different baselines, even at the same em size.
 function centerGlyph(){
   const target=$('.practice .big');
